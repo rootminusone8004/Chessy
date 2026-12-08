@@ -11,6 +11,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mhrahmankwoshik.chessy.data.OpeningDatabase
 import com.mhrahmankwoshik.chessy.data.model.Opening
 import com.mhrahmankwoshik.chessy.databinding.DialogOpeningsBinding
+import com.mhrahmankwoshik.chessy.ui.TrainingActivity
 import com.mhrahmankwoshik.chessy.util.PreferencesManager
 
 class OpeningsBottomSheet(
@@ -62,6 +63,9 @@ class OpeningsBottomSheet(
             onEditOpening = { opening ->
                 openGambitEditor(opening)
             },
+            onTrainOpening = { opening ->
+                TrainingActivity.start(requireContext(), opening.id)
+            },
             onDeleteOpening = { opening ->
                 confirmDeleteOpening(opening)
             }
@@ -108,7 +112,12 @@ class OpeningsBottomSheet(
             adapter.clearAll()
         }
 
-        // 8. Done button
+        // 8. Opening Studio (record lines on the board, train them)
+        binding.btnOpenStudio.setOnClickListener {
+            TrainingActivity.start(requireContext())
+        }
+
+        // 9. Done button
         binding.btnDoneOpenings.setOnClickListener {
             dismiss()
         }
@@ -174,6 +183,12 @@ class OpeningsBottomSheet(
         } else {
             "Opening book disabled. Stockfish evaluates freely."
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Lines recorded in the Opening Studio change the list while this sheet is open
+        if (::adapter.isInitialized) refreshOpeningsList()
     }
 
     override fun onDestroyView() {

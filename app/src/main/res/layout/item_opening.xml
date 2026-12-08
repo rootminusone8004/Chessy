@@ -9,6 +9,7 @@
     android:orientation="vertical"
     android:padding="12dp">
 
+    <!-- Header: selection, name and side, delete -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -29,7 +30,7 @@
             android:orientation="vertical">
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
@@ -38,6 +39,9 @@
                     android:id="@+id/tvOpeningName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
                     android:text="Gambit Name"
                     android:textColor="@color/textPrimary"
                     android:textSize="15sp"
@@ -71,37 +75,11 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnEditVariations"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:layout_marginEnd="6dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:text="Edit"
-            android:textColor="@color/primaryOrangeLight"
-            android:textSize="11sp"
-            app:cornerRadius="16dp"
-            app:strokeColor="@color/primaryOrangeLight" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPlayOpening"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:layout_marginEnd="4dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:text="Face This"
-            android:textColor="@color/white"
-            android:textSize="11sp"
-            app:cornerRadius="16dp" />
-
         <ImageButton
             android:id="@+id/btnDeleteOpening"
             android:layout_width="32dp"
             android:layout_height="32dp"
+            android:layout_marginStart="4dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Delete Gambit"
             android:padding="6dp"
@@ -131,5 +109,70 @@
         android:text="Description of this gambit"
         android:textColor="@color/textSecondary"
         android:textSize="11sp" />
+
+    <!-- Actions -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="36dp"
+        android:layout_marginTop="8dp"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnEditVariations"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="Edit"
+            android:textColor="@color/primaryOrangeLight"
+            android:textSize="11sp"
+            app:cornerRadius="16dp"
+            app:strokeColor="@color/primaryOrangeLight" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTrainOpening"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_marginStart="6dp"
+            android:contentDescription="Record and train in Opening Studio"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="12dp"
+            android:text="Train"
+            android:textColor="@color/primaryOrangeLight"
+            android:textSize="11sp"
+            app:cornerRadius="16dp"
+            app:icon="@drawable/ic_school"
+            app:iconPadding="4dp"
+            app:iconSize="14dp"
+            app:iconTint="@color/primaryOrangeLight"
+            app:strokeColor="@color/primaryOrangeLight" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPlayOpening"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_marginStart="6dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="Face This"
+            android:textColor="@color/white"
+            android:textSize="11sp"
+            app:cornerRadius="16dp" />
+
+    </LinearLayout>
 
 </LinearLayout>

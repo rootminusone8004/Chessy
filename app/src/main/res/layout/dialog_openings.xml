@@ -236,6 +236,21 @@
 
     </FrameLayout>
 
+    <!-- Opening Studio: record lines on the board and train them -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnOpenStudio"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="12dp"
+        android:text="Opening Studio: Record &amp; Train"
+        android:textColor="@color/primaryOrangeLight"
+        android:textSize="13sp"
+        app:cornerRadius="12dp"
+        app:icon="@drawable/ic_school"
+        app:iconTint="@color/primaryOrangeLight"
+        app:strokeColor="@color/primaryOrangeLight" />
+
     <!-- Bottom Done Button -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnDoneOpenings"

@@ -15,6 +15,7 @@ class OpeningsAdapter(
     private val onSelectionChanged: (Set<String>) -> Unit,
     private val onPlayOpening: (Opening) -> Unit,
     private val onEditOpening: (Opening) -> Unit,
+    private val onTrainOpening: (Opening) -> Unit,
     private val onDeleteOpening: (Opening) -> Unit
 ) : RecyclerView.Adapter<OpeningsAdapter.OpeningViewHolder>() {
 
@@ -125,6 +126,10 @@ class OpeningsAdapter(
 
             binding.btnEditVariations.setOnClickListener {
                 onEditOpening(opening)
+            }
+
+            binding.btnTrainOpening.setOnClickListener {
+                onTrainOpening(opening)
             }
 
             binding.btnPlayOpening.setOnClickListener {

@@ -2,6 +2,18 @@
 
 All notable changes to the **Chessy** project will be documented in this file.
 
+## [1.4.0] - 2026-12-09
+### Added
+- **Opening Studio** (the GambitStudio app, now part of Chessy):
+  - Record opening lines by playing moves for both sides on the board, and branch into new variations with single-move Undo.
+  - Train an opening: the recorded moves for the opening's side are auto-played, with chips for alternative recorded moves and an Auto-Play toggle.
+  - Transpositions are recognised: reaching a recorded position by a different move order continues from the recorded moves, and saving reuses its recorded continuations.
+  - Lines are saved straight into Chessy's opening book, so no export/import between apps is needed.
+  - Open it from **My Gambits** with **Opening Studio: Record & Train**, or with the new **Train** button on each opening.
+
+### Changed
+- **My Gambits list**: Each opening's action buttons (Edit, Train, Face This) now sit on their own row below the moves, so long opening names are no longer squeezed.
+
 ## [1.3.1] - 2026-11-27
 ### Fixed
 - **Opening files with several starting lines**:

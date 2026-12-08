@@ -374,4 +374,124 @@ object OpeningVariationParser {
         }
         return sb.toString().trim()
     }
+
+    class MoveTreeNode(
+        val san: String,
+        val halfMoveIndex: Int,
+        val children: MutableList<MoveTreeNode> = mutableListOf(),
+        var isTerminal: Boolean = false
+    )
+
+    fun buildMoveTree(paths: List<List<String>>): MoveTreeNode {
+        val root = MoveTreeNode("", -1)
+        for (path in paths) {
+            if (path.isEmpty()) continue
+            var curr = root
+            for ((idx, san) in path.withIndex()) {
+                val cleanSan = san.trim()
+                var found = curr.children.find { it.san == cleanSan }
+                if (found == null) {
+                    found = MoveTreeNode(cleanSan, idx)
+                    curr.children.add(found)
+                }
+                curr = found
+            }
+            curr.isTerminal = true
+        }
+        return root
+    }
+
+    private fun formatMovesSegment(segment: List<Pair<String, Int>>): String {
+        val sb = StringBuilder()
+        for ((san, idx) in segment) {
+            if (idx % 2 == 0) {
+                val moveNum = (idx / 2) + 1
+                sb.append("$moveNum. ")
+            }
+            sb.append(san).append(" ")
+        }
+        return sb.toString().trim()
+    }
+
+    private fun serializeBranch(startNode: MoveTreeNode, indentSpaces: Int): List<String> {
+        var curr = startNode
+        val segment = mutableListOf(Pair(curr.san, curr.halfMoveIndex))
+        while (curr.children.size == 1 && !(curr.isTerminal && curr.children.isNotEmpty())) {
+            curr = curr.children[0]
+            segment.add(Pair(curr.san, curr.halfMoveIndex))
+        }
+
+        val indentStr = " ".repeat(indentSpaces)
+        val line = indentStr + formatMovesSegment(segment)
+        val lines = mutableListOf(line)
+        if (curr.children.isNotEmpty()) {
+            for (child in curr.children) {
+                lines.addAll(serializeBranch(child, indentSpaces + 3))
+            }
+        }
+        return lines
+    }
+
+    /**
+     * Serializes multiple move paths (lists of SAN moves) into an indented variation tree string.
+     */
+    fun serializeMoveTree(paths: List<List<String>>): String {
+        val root = buildMoveTree(paths)
+        val lines = mutableListOf<String>()
+        for (child in root.children) {
+            lines.addAll(serializeBranch(child, 0))
+        }
+        return lines.joinToString("\n")
+    }
+
+    /**
+     * Extracts full leaf paths from a ParseResult (ignoring intermediate base roots when branches exist).
+     */
+    fun getLeafVariationPaths(parseResult: ParseResult): List<VariationPath> {
+        val nonBase = parseResult.paths.filter { !it.isBaseLine }
+        if (nonBase.isEmpty()) return parseResult.paths
+        // Keep the base line when no other line extends it (e.g. a second line starting with
+        // a different first move), so it is not dropped when the file is re-serialized.
+        val unextendedBase = parseResult.paths.filter { base ->
+            base.isBaseLine && nonBase.none { path ->
+                path.movesUci.size >= base.movesUci.size &&
+                        path.movesUci.take(base.movesUci.size) == base.movesUci
+            }
+        }
+        return unextendedBase + nonBase
+    }
+
+    /**
+     * Merges a newly played move line (list of SAN strings) into existing file content,
+     * maintaining clean indentation and branching without repeating prefix moves.
+     */
+    fun mergeNewVariation(existingContent: String, newLineSan: List<String>): String =
+        mergeNewVariations(existingContent, listOf(newLineSan))
+
+    /**
+     * Merges several new move lines (SAN, from the start position) into existing file content
+     * in one pass, parsing and serializing the file only once.
+     */
+    fun mergeNewVariations(existingContent: String, newLinesSan: List<List<String>>): String {
+        val cleanLines = newLinesSan
+            .map { line -> line.map { it.trim() }.filter { it.isNotBlank() } }
+            .filter { it.isNotEmpty() }
+        if (cleanLines.isEmpty()) return existingContent
+
+        val existingResult = parseFileContent(existingContent)
+        var paths = getLeafVariationPaths(existingResult).map { it.movesSan }
+
+        for (cleanLine in cleanLines) {
+            val alreadyPresent = paths.any { path ->
+                path.size >= cleanLine.size && path.take(cleanLine.size) == cleanLine
+            }
+            if (alreadyPresent) continue
+            paths = paths.filterNot { existingPath ->
+                cleanLine.size > existingPath.size && cleanLine.take(existingPath.size) == existingPath
+            } + listOf(cleanLine)
+        }
+
+        return serializeMoveTree(paths)
+    }
 }
+

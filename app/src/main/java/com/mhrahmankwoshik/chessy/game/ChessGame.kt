@@ -123,6 +123,16 @@ class ChessGame(
         return true
     }
 
+    /** Reverts exactly one half-move, whoever made it. Used by the Opening Studio. */
+    fun undoSingleMove(): Boolean {
+        if (moveHistory.isEmpty() || boardHistory.size < 2) return false
+        moveHistory.removeAt(moveHistory.lastIndex)
+        board = boardHistory.removeAt(boardHistory.lastIndex).copy()
+        lastMove = moveHistory.lastOrNull()
+        status = MoveGenerator.getGameStatus(board)
+        return true
+    }
+
     /**
      * Reverts only the last move made by the engine (1 step), returning the board to the engine's turn.
      * Returns the undone move, or null if no engine move can be undone.

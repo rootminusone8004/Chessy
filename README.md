@@ -2,7 +2,7 @@
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-800000.svg)
 &nbsp;&nbsp;
-![release: 1.3.1](https://img.shields.io/badge/release-1.3.1-blue.svg)
+![release: 1.4.0](https://img.shields.io/badge/release-1.4.0-blue.svg)
 
 <img src="fastlane/metadata/android/en-US/images/icon.png" alt="Chessy" width="50">
 
@@ -23,6 +23,7 @@ With Chessy, you can:
 - 🧩 Start from any position using the visual board editor or a FEN.
 - 🤖 Make a move on Stockfish's behalf, or ask it for a different move.
 - 📚 Practise openings and gambits with the built-in opening book.
+- 🎓 Record opening lines on the board and train them in the Opening Studio, with transpositions recognised.
 - ↩️ Undo moves and flip the board whenever you like.
 - 📜 Copy the game as PGN or the position as FEN.
 

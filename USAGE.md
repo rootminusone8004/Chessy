@@ -61,3 +61,41 @@ If Chessy does not auto-detect Stockfish or you have a custom Stockfish location
    - **Flip Board**: Flips orientation between White and Black.
    - **Resign**: Forfeits the game.
    - **Share / Copy**: Copies PGN or FEN to clipboard.
+
+---
+
+## Opening Studio (Record & Train)
+
+The Opening Studio (formerly the separate **GambitStudio** app) lets you build opening files by playing moves on the board, and practise them. Everything you record goes straight into Chessy's opening book, so Stockfish can play it, with no export or import needed.
+
+Open it from **My Gambits** → **Opening Studio: Record & Train**, or tap **Train** on an opening in the list to open that opening.
+
+### Recording lines
+
+1. Open the Studio from **My Gambits** (or pick **Create New Opening File** from its switch-file menu), enter a name and choose the side the opening is for (**White** or **Black**). This is the side Stockfish plays from the book.
+2. Play moves for both sides on the board.
+3. Tap **Save Line** when the line is done.
+
+To branch, tap **Undo** to step back to the move where you want to branch (the status shows **BRANCH POINT**), play a different move and tap **Save Line**. Earlier lines are kept. Tap **New Line** to go back to the starting position.
+
+### Training
+
+- The Studio auto-plays the recorded moves for the opening's side. You play the other side.
+- When more than one recorded move is available, each one is shown as a chip. Tap a chip to play it.
+- Tap the **Auto-Play** button to pause automatic moves and play both sides yourself.
+
+| Badge | Meaning |
+| ----- | ------- |
+| **IN FILE** | The moves so far are recorded in the file. |
+| **TRANSPOSITION** | The position is recorded in the file, but you reached it by a different move order. |
+| **BRANCH POINT** | You stepped back with Undo. Play a new move to branch, or tap a chip. |
+| **LINE COMPLETE** | You reached the end of a recorded line. |
+| **NEW LINE** | The position is not in the file. Play moves and tap **Save Line** to record it. |
+
+### Transpositions
+
+The Studio remembers every board position in the opening file. If you reach a recorded position through a different move order (for example `1. Nf3 Nc6 2. e4 e5` instead of `1. e4 e5 2. Nf3 Nc6`), training continues from the recorded moves, and **Save Line** saves your move order together with every recorded continuation from that position.
+
+### Moving files from GambitStudio
+
+Files from the old GambitStudio app don't move over automatically. In GambitStudio, export each opening as a `.txt` file; then in Chessy open **My Gambits** → **+ Create Gambit** → **Load File** and pick it.
