@@ -2,6 +2,10 @@
 
 All notable changes to the **Chessy** project will be documented in this file.
 
+## [1.5.2] - 2026-12-09
+### Fixed
+- **Game Settings and Termux setup sheets**: Both now scroll and open at full height, instead of being cut off at the bottom on smaller screens (the new evaluation settings made them taller than the screen).
+
 ## [1.5.1] - 2026-12-09
 ### Added
 - **Any UCI engine for the evaluation bar and move labels**:

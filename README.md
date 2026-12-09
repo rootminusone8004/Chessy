@@ -2,7 +2,7 @@
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-800000.svg)
 &nbsp;&nbsp;
-![release: 1.5.1](https://img.shields.io/badge/release-1.5.1-blue.svg)
+![release: 1.5.2](https://img.shields.io/badge/release-1.5.2-blue.svg)
 
 <img src="fastlane/metadata/android/en-US/images/icon.png" alt="Chessy" width="50">
 
