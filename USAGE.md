@@ -64,6 +64,43 @@ If Chessy does not auto-detect Stockfish or you have a custom Stockfish location
 
 ---
 
+## Evaluation Bar
+
+The bar on the left of the board shows who is better: the white part grows from White's side of the board. The number at the better side's end is the advantage in pawns, or `M3` for mate in 3. The bar flips with the board.
+
+The bar uses a **second Stockfish** on its own port, so analysis never slows down the engine you play against. Start it in Termux alongside the main bridge, for example in another tmux window:
+
+```bash
+socat TCP-LISTEN:2223,reuseaddr,fork EXEC:stockfish
+```
+
+- The bar turns grey when nothing is listening on the eval port. Start the bridge and make a move, and it picks up again.
+- Change the port, or turn the bar off, in **Settings** → **Show Evaluation Bar** / **Eval TCP Port**.
+- The eval bridge is optional: the game works without it.
+
+---
+
+## Move Classification
+
+Every move, yours and Stockfish's, gets a label once the eval bridge has analysed it. It is shown as a badge on the moved piece, next to your name (e.g. **Nf3 is a blunder ??**), and as the colour of the move in the move list.
+
+| Label | Badge | Meaning |
+| ----- | ----- | ------- |
+| **Brilliant** | `!!` | A good piece sacrifice: best or nearly best, not leaving you in a bad position, and you weren't completely winning without it. |
+| **Great** | `!` | Best or nearly best, and critical: turns a losing position into an equal one, an equal one into a winning one, or is the only good move. |
+| **Best** | ★ | Stockfish's top move. |
+| **Excellent** | ✓ | Loses almost nothing compared with the best move. |
+| **Good** | ✓ | A small loss compared with the best move. |
+| **Book** | 📖 | Follows a line in the opening book. |
+| **Inaccuracy** | `?!` | A noticeably weaker move. |
+| **Mistake** | `?` | A clearly bad move. |
+| **Miss** | ✗ | Your opponent's mistake gave you a chance (e.g. to get a winning position) and you let it slip. |
+| **Blunder** | `??` | A move that throws away the game or lots of material. |
+
+Labels follow chess.com's help article *How are moves classified?*. Excellent through Blunder depend on how much the move lowers the mover's winning chances compared with Stockfish's best move: up to 2%, 5%, 10% and 20%, then Blunder. Losing a pawn when you are far ahead costs much less than losing one in an equal position. A position counts as winning at about +2 pawns or more and losing at about −2 or less. Chess.com also adjusts for the player's rating, but its formula is not published, so Chessy judges everyone the same way. Turn labels off in **Settings** → **Classify Moves**. They use the same eval port as the evaluation bar.
+
+---
+
 ## Opening Studio (Record & Train)
 
 The Opening Studio (formerly the separate **GambitStudio** app) lets you build opening files by playing moves on the board, and practise them. Everything you record goes straight into Chessy's opening book, so Stockfish can play it, with no export or import needed.

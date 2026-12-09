@@ -227,12 +227,26 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Chess Board -->
-                <com.mhrahmankwoshik.chessy.ui.ChessBoardView
-                    android:id="@+id/chessBoardView"
+                <!-- Evaluation Bar + Chess Board -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center" />
+                    android:orientation="horizontal">
+
+                    <com.mhrahmankwoshik.chessy.ui.EvalBarView
+                        android:id="@+id/evalBarView"
+                        android:layout_width="18dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="2dp"
+                        android:layout_marginEnd="3dp"
+                        android:contentDescription="@string/eval_bar_description" />
+
+                    <com.mhrahmankwoshik.chessy.ui.ChessBoardView
+                        android:id="@+id/chessBoardView"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1" />
+                </LinearLayout>
 
                 <!-- Bottom Player (User) Card -->
                 <LinearLayout
@@ -284,6 +298,25 @@
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
+
+                    <!-- Classification of the last move, e.g. "Nf3 is a blunder" -->
+                    <TextView
+                        android:id="@+id/tvLastMoveClassification"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_pill"
+                        android:backgroundTint="@color/customSurfaceDarker"
+                        android:maxLines="1"
+                        android:paddingStart="8dp"
+                        android:paddingTop="3dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="3dp"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:text="Nf3 is a blunder ??"
+                        tools:visibility="visible" />
 
                 </LinearLayout>
 

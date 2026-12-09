@@ -19,6 +19,7 @@ import com.mhrahmankwoshik.chessy.data.model.PieceColor
 import com.mhrahmankwoshik.chessy.data.model.PieceType
 import com.mhrahmankwoshik.chessy.data.model.Square
 import com.mhrahmankwoshik.chessy.game.ChessBoard
+import com.mhrahmankwoshik.chessy.review.MoveClassification
 import kotlin.math.min
 
 class ChessBoardView @JvmOverloads constructor(
@@ -47,6 +48,13 @@ class ChessBoardView @JvmOverloads constructor(
         }
 
     var isLastMoveBookMove: Boolean = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    /** Label of [lastMove], drawn as a badge on its destination square. */
+    var lastMoveClassification: MoveClassification? = null
         set(value) {
             field = value
             invalidate()
@@ -121,6 +129,18 @@ class ChessBoardView @JvmOverloads constructor(
     private val selectedSquareDarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.lichess_selected_square_dark)
     }
+    private val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val badgeOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = 0xFFFFFFFF.toInt()
+    }
+    private val badgeTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFFFFFFF.toInt()
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+    }
+    private val bookBadgeIcon by lazy { ContextCompat.getDrawable(context, R.drawable.ic_book)?.mutate() }
+
     private val checkSquarePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.lichess_check_square)
         alpha = 230
@@ -164,6 +184,8 @@ class ChessBoardView @JvmOverloads constructor(
         legalMoveCaptureRingPaint.strokeWidth = squareSize * 0.08f
         coordinateLightPaint.textSize = squareSize * 0.22f
         coordinateDarkPaint.textSize = squareSize * 0.22f
+        badgeTextPaint.textSize = squareSize * 0.24f
+        badgeOutlinePaint.strokeWidth = squareSize * 0.025f
         loadPieceBitmaps(squareSize.toInt())
     }
 
@@ -207,6 +229,7 @@ class ChessBoardView @JvmOverloads constructor(
         drawSquareHighlights(canvas)
         drawCoordinates(canvas)
         drawPieces(canvas)
+        drawClassificationBadge(canvas)
         drawLegalMoveHints(canvas)
         drawDraggingPiece(canvas)
     }
@@ -298,6 +321,29 @@ class ChessBoardView @JvmOverloads constructor(
                 val top = getSquareTop(r)
                 canvas.drawBitmap(bmp, left, top, null)
             }
+        }
+    }
+
+    /** Coloured badge with the move's symbol, on the top-right corner of its destination square. */
+    private fun drawClassificationBadge(canvas: Canvas) {
+        val classification = lastMoveClassification ?: return
+        val move = lastMove ?: return
+        val radius = squareSize * 0.2f
+        val cx = getSquareLeft(move.to.file) + squareSize - radius * 0.85f
+        val cy = getSquareTop(move.to.rank) + radius * 0.85f
+
+        badgePaint.color = classification.color
+        canvas.drawCircle(cx, cy, radius, badgePaint)
+        canvas.drawCircle(cx, cy, radius, badgeOutlinePaint)
+
+        val icon = if (classification == MoveClassification.BOOK) bookBadgeIcon else null
+        if (icon != null) {
+            val half = (radius * 0.62f).toInt()
+            icon.setBounds((cx - half).toInt(), (cy - half).toInt(), (cx + half).toInt(), (cy + half).toInt())
+            icon.draw(canvas)
+        } else {
+            val textY = cy - (badgeTextPaint.ascent() + badgeTextPaint.descent()) / 2f
+            canvas.drawText(classification.symbol, cx, textY, badgeTextPaint)
         }
     }
 

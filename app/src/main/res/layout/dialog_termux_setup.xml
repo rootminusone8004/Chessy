@@ -141,6 +141,46 @@
             app:tint="@color/primaryOrange" />
     </LinearLayout>
 
+    <!-- Step 2b: Evaluation Bar Bridge (Optional) -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Evaluation Bar: Start a Second Bridge (Optional, e.g. in another tmux window)"
+        android:textColor="@color/textPrimary"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_rounded_card"
+        android:backgroundTint="@color/customSurfaceDarker"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp">
+
+        <TextView
+            android:id="@+id/tvEvalSocketCommand"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="monospace"
+            android:text="socat TCP-LISTEN:2223,reuseaddr,fork EXEC:stockfish"
+            android:textColor="@color/textSecondary"
+            android:textSize="11sp" />
+
+        <ImageButton
+            android:id="@+id/btnCopyEvalSocketCommand"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/termux_copy_command"
+            android:src="@drawable/ic_content_copy"
+            app:tint="@color/textSecondary" />
+    </LinearLayout>
+
     <!-- Step 3: Link Phone Storage (Optional) -->
     <TextView
         android:layout_width="wrap_content"

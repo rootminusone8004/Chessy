@@ -15,6 +15,7 @@ import com.mhrahmankwoshik.chessy.data.model.GameStatus
 import com.mhrahmankwoshik.chessy.data.model.PieceColor
 import com.mhrahmankwoshik.chessy.databinding.ActivityMainBinding
 import com.mhrahmankwoshik.chessy.engine.EngineCheckStatus
+import com.mhrahmankwoshik.chessy.review.MoveClassification
 import com.mhrahmankwoshik.chessy.ui.dialog.ChooseSideBottomSheet
 import com.mhrahmankwoshik.chessy.ui.dialog.CustomPositionBottomSheet
 import com.mhrahmankwoshik.chessy.ui.dialog.GameOverDialog
@@ -139,6 +140,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnSettings.setOnClickListener {
             GameSettingsBottomSheet { colorChanged ->
+                viewModel.refreshEvalSettings()
                 if (colorChanged) {
                     viewModel.startNewGame()
                 }
@@ -218,7 +220,36 @@ class MainActivity : AppCompatActivity() {
 
         viewModel.isBoardFlipped.observe(this) { flipped ->
             binding.chessBoardView.isFlipped = flipped
+            binding.evalBarView.isFlipped = flipped
             updatePlayerLabels(flipped)
+        }
+
+        viewModel.evaluation.observe(this) { eval ->
+            binding.evalBarView.evaluation = eval
+            binding.evalBarView.contentDescription = eval?.let {
+                getString(R.string.eval_bar_description) + " " + it.label
+            } ?: getString(R.string.eval_bar_description)
+        }
+
+        viewModel.lastMoveClassification.observe(this) { labelled ->
+            binding.chessBoardView.lastMoveClassification = labelled?.second
+            val view = binding.tvLastMoveClassification
+            if (labelled == null) {
+                view.visibility = View.GONE
+            } else {
+                val (san, classification) = labelled
+                view.visibility = View.VISIBLE
+                view.text = describeClassification(san, classification)
+                view.setTextColor(classification.color)
+            }
+        }
+
+        viewModel.isEvalUnavailable.observe(this) { unavailable ->
+            binding.evalBarView.isUnavailable = unavailable
+        }
+
+        viewModel.isEvalBarEnabled.observe(this) { enabled ->
+            binding.evalBarView.visibility = if (enabled) View.VISIBLE else View.GONE
         }
 
         viewModel.moveRecords.observe(this) { records ->
@@ -328,6 +359,22 @@ class MainActivity : AppCompatActivity() {
                 binding.layoutOpeningBanner.visibility = View.GONE
             }
         }
+    }
+
+    private fun describeClassification(san: String, classification: MoveClassification): String {
+        val phrase = when (classification) {
+            MoveClassification.BRILLIANT -> "is brilliant"
+            MoveClassification.GREAT -> "is a great move"
+            MoveClassification.BEST -> "is best"
+            MoveClassification.EXCELLENT -> "is excellent"
+            MoveClassification.GOOD -> "is good"
+            MoveClassification.BOOK -> "is a book move"
+            MoveClassification.INACCURACY -> "is an inaccuracy"
+            MoveClassification.MISTAKE -> "is a mistake"
+            MoveClassification.MISS -> "is a miss"
+            MoveClassification.BLUNDER -> "is a blunder"
+        }
+        return "$san $phrase ${classification.symbol}".trimEnd()
     }
 
     private fun handleEngineCheckStatus(status: EngineCheckStatus) {

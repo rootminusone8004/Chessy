@@ -2,6 +2,19 @@
 
 All notable changes to the **Chessy** project will be documented in this file.
 
+## [1.5.0] - 2026-12-09
+### Added
+- **Evaluation Bar**:
+  - A vertical bar beside the board shows who is better, with the advantage in pawns (e.g. `1.3`) or mate (`M3`). It updates live as Stockfish searches deeper and flips with the board.
+  - It runs on a **second Stockfish** behind its own socat bridge (default port `2223`), so analysis never slows down the engine you play against: `socat TCP-LISTEN:2223,reuseaddr,fork EXEC:stockfish`. The command is in the Termux setup sheet.
+  - The bar turns grey when the eval bridge isn't running; the game works without it.
+- **Move Classification** (following chess.com's published rules):
+  - Every move, yours and Stockfish's, is labelled **Brilliant**, **Great**, **Best**, **Excellent**, **Good**, **Book**, **Inaccuracy**, **Mistake**, **Miss** or **Blunder**.
+  - Labels appear as a badge on the board, as a line such as "Nf3 is a blunder ??" on your player card, and as coloured, annotated moves (`Nf3??`, `Bxf7+!!`) in the move list.
+  - Moves are judged by how much they lower the mover's winning chances compared with Stockfish's best move, using chess.com's expected-points limits. Brilliant, Great and Miss follow chess.com's definitions.
+  - Uses the same eval port as the evaluation bar. Positions are analysed once and remembered, so undo and "different move" stay fast.
+- **Settings**: New **Show Evaluation Bar** and **Classify Moves** switches and an **Eval TCP Port** field.
+
 ## [1.4.0] - 2026-12-09
 ### Added
 - **Opening Studio** (the GambitStudio app, now part of Chessy):

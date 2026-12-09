@@ -44,6 +44,17 @@ class GameSettingsBottomSheet(
         // 3. Socket port
         binding.etSocketPort.setText(prefs.socketPort.toString())
 
+        // 4. Evaluation bar
+        binding.switchEvalBar.isChecked = prefs.isEvalBarEnabled
+        binding.etEvalPort.setText(prefs.evalPort.toString())
+        binding.switchMoveClassification.isChecked = prefs.isMoveClassificationEnabled
+        fun updateEvalPortEnabled() {
+            binding.tilEvalPort.isEnabled = binding.switchEvalBar.isChecked || binding.switchMoveClassification.isChecked
+        }
+        updateEvalPortEnabled()
+        binding.switchEvalBar.setOnCheckedChangeListener { _, _ -> updateEvalPortEnabled() }
+        binding.switchMoveClassification.setOnCheckedChangeListener { _, _ -> updateEvalPortEnabled() }
+
         // Buttons
         binding.btnCancelSettings.setOnClickListener { dismiss() }
 
@@ -57,6 +68,10 @@ class GameSettingsBottomSheet(
 
             val port = binding.etSocketPort.text?.toString()?.toIntOrNull() ?: 2222
             prefs.socketPort = port
+
+            prefs.isEvalBarEnabled = binding.switchEvalBar.isChecked
+            prefs.isMoveClassificationEnabled = binding.switchMoveClassification.isChecked
+            prefs.evalPort = binding.etEvalPort.text?.toString()?.toIntOrNull() ?: 2223
 
             onSettingsSaved(colorChanged)
             dismiss()

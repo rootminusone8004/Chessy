@@ -235,6 +235,28 @@ object OpeningDatabase {
     }
 
     /**
+     * Number of leading moves of [historyUci] that follow some recorded opening line, of any
+     * opening and either colour. Those moves count as "book" in move classification.
+     */
+    fun bookDepth(historyUci: List<String>, context: Context? = null): Int {
+        if (historyUci.isEmpty()) return 0
+        var deepest = 0
+        for (opening in getOpenings(context)) {
+            val lines = if (context != null) {
+                OpeningFileManager.loadVariationPaths(context, opening) + listOf(opening.movesUci)
+            } else {
+                listOf(opening.movesUci)
+            }
+            for (line in lines) {
+                var n = 0
+                while (n < line.size && n < historyUci.size && line[n] == historyUci[n]) n++
+                if (n > deepest) deepest = n
+            }
+        }
+        return deepest
+    }
+
+    /**
      * Detects the opening being played by matching the move history against every recorded
      * line of each opening file (not just its base line), so alternative move orders written
      * by GambitStudio (e.g. transpositions) are recognised too.

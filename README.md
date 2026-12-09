@@ -2,7 +2,7 @@
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-800000.svg)
 &nbsp;&nbsp;
-![release: 1.4.0](https://img.shields.io/badge/release-1.4.0-blue.svg)
+![release: 1.5.0](https://img.shields.io/badge/release-1.5.0-blue.svg)
 
 <img src="fastlane/metadata/android/en-US/images/icon.png" alt="Chessy" width="50">
 
@@ -22,6 +22,8 @@ With Chessy, you can:
 
 - 🧩 Start from any position using the visual board editor or a FEN.
 - 🤖 Make a move on Stockfish's behalf, or ask it for a different move.
+- 📊 Follow the game with a live evaluation bar beside the board.
+- 🏷️ See every move labelled Brilliant, Best, Inaccuracy, Blunder and more, as on chess.com.
 - 📚 Practise openings and gambits with the built-in opening book.
 - 🎓 Record opening lines on the board and train them in the Opening Studio, with transpositions recognised.
 - ↩️ Undo moves and flip the board whenever you like.
@@ -33,6 +35,12 @@ Chessy has **no built-in chess engine**. It needs [Termux](https://f-droid.org/p
 
 ```bash
 pkg update -y && pkg install -y stockfish
+```
+
+For the evaluation bar and move labels, also run a second Stockfish bridge (for example in another tmux window):
+
+```bash
+socat TCP-LISTEN:2223,reuseaddr,fork EXEC:stockfish
 ```
 
 The app walks you through the rest of the setup. See [USAGE.md](USAGE.md) for the full guide.

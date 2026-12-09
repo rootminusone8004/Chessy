@@ -120,6 +120,67 @@
             android:textColor="@color/textPrimary" />
     </com.google.android.material.textfield.TextInputLayout>
 
+    <!-- Evaluation Bar (second Stockfish bridge) -->
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/switchEvalBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/settings_eval_bar"
+        android:textColor="@color/textSecondary"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:thumbTint="@color/primaryOrange"
+        app:trackTint="@color/customSurfaceElevated" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="Uses a second Stockfish on its own port, so analysis never slows the engine you play against"
+        android:textColor="@color/textSecondary"
+        android:textSize="12sp" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilEvalPort"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:hint="@string/settings_eval_port"
+        app:boxStrokeColor="@color/primaryOrange"
+        app:hintTextColor="@color/primaryOrange">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etEvalPort"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="number"
+            android:maxLength="5"
+            android:text="2223"
+            android:textColor="@color/textPrimary" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/switchMoveClassification"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/settings_move_classification"
+        android:textColor="@color/textSecondary"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:thumbTint="@color/primaryOrange"
+        app:trackTint="@color/customSurfaceElevated" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="Labels moves as Brilliant, Best, Inaccuracy, Blunder… using the eval port"
+        android:textColor="@color/textSecondary"
+        android:textSize="12sp" />
+
     <!-- Buttons -->
     <LinearLayout
         android:layout_width="match_parent"

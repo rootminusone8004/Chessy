@@ -5,6 +5,7 @@ import com.mhrahmankwoshik.chessy.data.model.Move
 import com.mhrahmankwoshik.chessy.data.model.MoveRecord
 import com.mhrahmankwoshik.chessy.data.model.PieceColor
 import com.mhrahmankwoshik.chessy.data.model.Square
+import com.mhrahmankwoshik.chessy.review.MoveClassification
 
 class ChessGame(
     var playerColor: PieceColor = PieceColor.WHITE
@@ -58,6 +59,15 @@ class ChessGame(
     }
 
     fun getMoveHistoryUci(): List<String> = moveHistory.map { it.uci }
+
+    /** The boards before and after each move of [moveHistory], in order. */
+    fun movePositions(): List<Pair<ChessBoard, ChessBoard>> {
+        // boardHistory[0] is the start; boardHistory[i + 1] is the board before move i.
+        val before = boardHistory.drop(1)
+        return moveHistory.indices.map { i ->
+            before[i] to (before.getOrNull(i + 1) ?: board.copy())
+        }
+    }
 
     fun isPlayerTurn(): Boolean = status == GameStatus.ACTIVE && board.activeColor == playerColor
     fun isEngineTurn(): Boolean = status == GameStatus.ACTIVE && board.activeColor != playerColor
@@ -155,20 +165,36 @@ class ChessGame(
         }
     }
 
-    fun getMoveRecords(): List<MoveRecord> {
+    /** Move list rows; [classifications] (one per move, in order) labels the moves when given. */
+    fun getMoveRecords(classifications: List<MoveClassification?> = emptyList()): List<MoveRecord> {
         val records = mutableListOf<MoveRecord>()
         val initialBoard = boardHistory.firstOrNull() ?: board
         var moveNum = initialBoard.fullMoveNumber
         var i = 0
         if (initialBoard.activeColor == PieceColor.BLACK && moveHistory.isNotEmpty()) {
-            records.add(MoveRecord(moveNumber = moveNum, whiteMove = "…", blackMove = moveHistory[0].san))
+            records.add(
+                MoveRecord(
+                    moveNumber = moveNum,
+                    whiteMove = "…",
+                    blackMove = moveHistory[0].san,
+                    blackClassification = classifications.getOrNull(0)
+                )
+            )
             moveNum++
             i = 1
         }
         while (i < moveHistory.size) {
             val white = moveHistory[i].san
             val black = if (i + 1 < moveHistory.size) moveHistory[i + 1].san else null
-            records.add(MoveRecord(moveNumber = moveNum, whiteMove = white, blackMove = black))
+            records.add(
+                MoveRecord(
+                    moveNumber = moveNum,
+                    whiteMove = white,
+                    blackMove = black,
+                    whiteClassification = classifications.getOrNull(i),
+                    blackClassification = if (black != null) classifications.getOrNull(i + 1) else null
+                )
+            )
             moveNum++
             i += 2
         }

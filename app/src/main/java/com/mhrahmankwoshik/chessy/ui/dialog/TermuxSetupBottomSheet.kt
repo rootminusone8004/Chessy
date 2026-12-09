@@ -27,6 +27,7 @@ class TermuxSetupBottomSheet : BottomSheetDialogFragment() {
         val prefs = PreferencesManager(requireContext())
         binding.tvSocketCommand.text = "socat TCP-LISTEN:${prefs.socketPort},reuseaddr,fork EXEC:stockfish"
         binding.tvInstallCommand.text = TermuxUtils.INSTALL_COMMAND
+        binding.tvEvalSocketCommand.text = "socat TCP-LISTEN:${prefs.evalPort},reuseaddr,fork EXEC:stockfish"
 
         val isInstalled = TermuxUtils.isTermuxInstalled(requireContext())
         if (isInstalled) {
@@ -43,6 +44,10 @@ class TermuxSetupBottomSheet : BottomSheetDialogFragment() {
 
         binding.btnCopySocketCommand.setOnClickListener {
             TermuxUtils.copyToClipboard(requireContext(), "Termux Live Socket Command", binding.tvSocketCommand.text.toString())
+        }
+
+        binding.btnCopyEvalSocketCommand.setOnClickListener {
+            TermuxUtils.copyToClipboard(requireContext(), "Eval Bar Socket Command", binding.tvEvalSocketCommand.text.toString())
         }
 
         binding.btnCopySetupStorageCommand.setOnClickListener {

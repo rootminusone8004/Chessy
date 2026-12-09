@@ -15,9 +15,13 @@ import com.mhrahmankwoshik.chessy.data.model.PieceType
 import com.mhrahmankwoshik.chessy.data.model.Square
 import com.mhrahmankwoshik.chessy.engine.EngineCheckStatus
 import com.mhrahmankwoshik.chessy.engine.EngineManager
+import com.mhrahmankwoshik.chessy.engine.EvalEngine
+import com.mhrahmankwoshik.chessy.engine.Evaluation
 import com.mhrahmankwoshik.chessy.game.ChessBoard
 import com.mhrahmankwoshik.chessy.game.ChessGame
 import com.mhrahmankwoshik.chessy.game.MoveGenerator
+import com.mhrahmankwoshik.chessy.review.MoveClassification
+import com.mhrahmankwoshik.chessy.review.MoveReviewer
 import com.mhrahmankwoshik.chessy.util.PreferencesManager
 import com.mhrahmankwoshik.chessy.util.SoundPlayer
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +35,32 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
 
     private val chessGame = ChessGame(playerColor = prefs.playerColor)
     private var engineJob: kotlinx.coroutines.Job? = null
+
+    private val evalEngine = EvalEngine()
+    private var evalJob: kotlinx.coroutines.Job? = null
+    private var evalFen: String? = null
+
+    private val _evaluation = MutableLiveData<Evaluation?>(null)
+    val evaluation: LiveData<Evaluation?> = _evaluation
+
+    /** True when the eval bridge could not be reached for the current position. */
+    private val _isEvalUnavailable = MutableLiveData(false)
+    val isEvalUnavailable: LiveData<Boolean> = _isEvalUnavailable
+
+    private val moveReviewer = MoveReviewer(evalEngine)
+    private var reviewJob: kotlinx.coroutines.Job? = null
+    private var reviewKey: String? = null
+    /** Labels for the first moves of [classifiedHistory]; a ply's label depends only on earlier plies. */
+    private var classifications: List<MoveClassification?> = emptyList()
+    private var classifiedHistory: List<String> = emptyList()
+    private var classifiedStart: String? = null
+
+    /** Classification of the most recent move, with its SAN; null while not (yet) known. */
+    private val _lastMoveClassification = MutableLiveData<Pair<String, MoveClassification>?>(null)
+    val lastMoveClassification: LiveData<Pair<String, MoveClassification>?> = _lastMoveClassification
+
+    private val _isEvalBarEnabled = MutableLiveData(prefs.isEvalBarEnabled)
+    val isEvalBarEnabled: LiveData<Boolean> = _isEvalBarEnabled
 
     // Observable UI states
     private val _board = MutableLiveData<ChessBoard>()
@@ -517,7 +547,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         if (chessGame.status == GameStatus.ACTIVE) gameOverDialogShown = false
         _gameStatus.value = chessGame.status
         _lastMove.value = chessGame.lastMove
-        _moveRecords.value = chessGame.getMoveRecords()
+        publishClassifications()
 
         val inCheck = MoveGenerator.isKingInCheck(chessGame.board, chessGame.board.activeColor)
         _isKingInCheck.value = inCheck
@@ -544,5 +574,140 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         if (inCheck && chessGame.status == GameStatus.ACTIVE) {
             SoundPlayer.playCheck()
         }
+
+        requestEvaluation()
+        requestReview()
+    }
+
+    /**
+     * Pushes the move list, and the last move's label, using [classifications] when they belong
+     * to the current move history.
+     */
+    private fun publishClassifications() {
+        val count = chessGame.moveHistory.size
+        val labels = List(count) { classifications.getOrNull(it) }
+        _moveRecords.value = chessGame.getMoveRecords(labels)
+        val last = chessGame.moveHistory.lastOrNull()
+        val lastLabel = labels.lastOrNull()
+        _lastMoveClassification.value = if (last != null && lastLabel != null) last.san to lastLabel else null
+    }
+
+    /** Starts (re)classifying the game's moves when the move history has changed. */
+    private fun requestReview() {
+        if (!prefs.isMoveClassificationEnabled) {
+            reviewJob?.cancel()
+            reviewKey = null
+            if (classifications.isNotEmpty()) {
+                classifications = emptyList()
+                publishClassifications()
+            }
+            return
+        }
+        val history = chessGame.getMoveHistoryUci()
+        val key = (chessGame.startingFen ?: "") + "|" + history.joinToString(" ")
+        if (key == reviewKey) return
+        reviewKey = key
+        reviewJob?.cancel()
+
+        // Keep labels only for the moves both histories share (e.g. after an undo).
+        val shared = if (classifiedStart != chessGame.startingFen) 0 else
+            history.zip(classifiedHistory).takeWhile { (a, b) -> a == b }.size
+        classifications = classifications.take(shared)
+        classifiedHistory = history
+        classifiedStart = chessGame.startingFen
+        publishClassifications()
+
+        val positions = chessGame.movePositions()
+        val moves = chessGame.moveHistory.toList()
+        val isCustom = chessGame.isCustomPosition
+        val port = prefs.evalPort
+        reviewJob = viewModelScope.launch {
+            val bookDepth = if (isCustom) 0 else withContext(Dispatchers.Default) {
+                OpeningDatabase.bookDepth(history, getApplication())
+            }
+            val plies = moves.mapIndexed { i, move ->
+                MoveReviewer.Ply(positions[i].first, positions[i].second, move, isBook = i < bookDepth)
+            }
+            val reached = moveReviewer.review(plies, port, REVIEW_DEPTH) { labels ->
+                classifications = labels
+                publishClassifications()
+            }
+            if (!reached) {
+                // Let the next position change retry once the bridge is up.
+                reviewKey = null
+            }
+        }
+    }
+
+    /** Re-reads eval bar settings (after the settings sheet is saved) and re-evaluates. */
+    fun refreshEvalSettings() {
+        _isEvalBarEnabled.value = prefs.isEvalBarEnabled
+        evalFen = null
+        requestEvaluation()
+        reviewKey = null
+        requestReview()
+    }
+
+    /**
+     * Starts analysing the current position on the eval bridge, abandoning any analysis of an
+     * earlier position. Does nothing if this position is already being (or was) analysed.
+     */
+    private fun requestEvaluation() {
+        if (!prefs.isEvalBarEnabled) {
+            evalJob?.cancel()
+            evalFen = null
+            return
+        }
+        val fen = chessGame.board.toFen()
+        if (fen == evalFen) return
+        evalFen = fen
+        evalJob?.cancel()
+
+        // Finished games need no engine: the result is known.
+        when (chessGame.status) {
+            GameStatus.CHECKMATE -> {
+                _evaluation.value = if (chessGame.board.activeColor == PieceColor.WHITE) {
+                    Evaluation.blackMates()
+                } else {
+                    Evaluation.whiteMates()
+                }
+                return
+            }
+            GameStatus.STALEMATE,
+            GameStatus.DRAW_INSUFFICIENT_MATERIAL,
+            GameStatus.DRAW_FIFTY_MOVES,
+            GameStatus.DRAW_REPETITION -> {
+                _evaluation.value = Evaluation()
+                return
+            }
+            else -> Unit
+        }
+
+        val port = prefs.evalPort
+        evalJob = viewModelScope.launch {
+            val reached = evalEngine.analyse(fen, port, EVAL_DEPTH) { eval ->
+                withContext(Dispatchers.Main) {
+                    _isEvalUnavailable.value = false
+                    _evaluation.value = eval
+                }
+            }
+            if (!reached) {
+                _isEvalUnavailable.value = true
+                _evaluation.value = null
+                // Let the next position change retry the connection.
+                evalFen = null
+            }
+        }
+    }
+
+    override fun onCleared() {
+        evalJob?.cancel()
+        reviewJob?.cancel()
+        super.onCleared()
+    }
+
+    companion object {
+        private const val EVAL_DEPTH = 18
+        private const val REVIEW_DEPTH = 14
     }
 }

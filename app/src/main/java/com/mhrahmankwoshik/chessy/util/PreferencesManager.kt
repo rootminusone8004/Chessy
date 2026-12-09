@@ -32,6 +32,20 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("socket_port", 2222)
         set(value) = prefs.edit().putInt("socket_port", value).apply()
 
+    /** Port of the second Stockfish bridge used only for the evaluation bar. */
+    var evalPort: Int
+        get() = prefs.getInt("eval_port", 2223)
+        set(value) = prefs.edit().putInt("eval_port", value).apply()
+
+    var isEvalBarEnabled: Boolean
+        get() = prefs.getBoolean("is_eval_bar_enabled", true)
+        set(value) = prefs.edit().putBoolean("is_eval_bar_enabled", value).apply()
+
+    /** Label moves (Brilliant, Blunder, …) using the eval bridge. */
+    var isMoveClassificationEnabled: Boolean
+        get() = prefs.getBoolean("is_move_classification_enabled", true)
+        set(value) = prefs.edit().putBoolean("is_move_classification_enabled", value).apply()
+
     var customEnginePath: String
         get() = prefs.getString("custom_engine_path", "stockfish") ?: "stockfish"
         set(value) = prefs.edit().putString("custom_engine_path", value).apply()
