@@ -68,14 +68,17 @@ If Chessy does not auto-detect Stockfish or you have a custom Stockfish location
 
 The bar on the left of the board shows who is better: the white part grows from White's side of the board. The number at the better side's end is the advantage in pawns, or `M3` for mate in 3. The bar flips with the board.
 
-The bar uses a **second Stockfish** on its own port, so analysis never slows down the engine you play against. Start it in Termux alongside the main bridge, for example in another tmux window:
+The bar uses a **second chess engine** on its own port, so analysis never slows down the engine you play against. It can be **any UCI engine**: Stockfish, Lc0, Berserk, and so on. Start it in Termux alongside the main bridge, for example in another tmux window:
 
 ```bash
 socat TCP-LISTEN:2223,reuseaddr,fork EXEC:stockfish
 ```
 
+To use another engine, enter its command or path in **Settings** → **Eval Engine** (e.g. `lc0` or `~/engines/berserk`). Settings then shows the matching bridge command, ready to copy.
+
 - The bar turns grey when nothing is listening on the eval port. Start the bridge and make a move, and it picks up again.
 - Change the port, or turn the bar off, in **Settings** → **Show Evaluation Bar** / **Eval TCP Port**.
+- Engines without the MultiPV option still work: only the "only good move" case of **Great** needs it, so you may see fewer Great moves.
 - The eval bridge is optional: the game works without it.
 
 ---

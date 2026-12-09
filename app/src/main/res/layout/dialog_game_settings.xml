@@ -137,7 +137,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:text="Uses a second Stockfish on its own port, so analysis never slows the engine you play against"
+        android:text="Uses a second UCI engine (Stockfish, Lc0, …) on its own port, so analysis never slows the engine you play against"
         android:textColor="@color/textSecondary"
         android:textSize="12sp" />
 
@@ -160,6 +160,61 @@
             android:text="2223"
             android:textColor="@color/textPrimary" />
     </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilEvalEngine"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:hint="@string/settings_eval_engine"
+        app:boxStrokeColor="@color/primaryOrange"
+        app:helperText="Command or path in Termux, e.g. stockfish, lc0, ~/engines/berserk"
+        app:hintTextColor="@color/primaryOrange">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etEvalEngine"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="text"
+            android:maxLines="1"
+            android:text="stockfish"
+            android:textColor="@color/textPrimary" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <!-- Bridge command for the chosen eval engine, updated as the port / engine change -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_rounded_card"
+        android:backgroundTint="@color/customSurfaceDarker"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="4dp"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:id="@+id/tvEvalBridgeCommand"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="monospace"
+            android:text="socat TCP-LISTEN:2223,reuseaddr,fork EXEC:stockfish"
+            android:textColor="@color/textSecondary"
+            android:textSize="11sp" />
+
+        <ImageButton
+            android:id="@+id/btnCopyEvalBridgeCommand"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/termux_copy_command"
+            android:src="@drawable/ic_content_copy"
+            app:tint="@color/primaryOrange" />
+    </LinearLayout>
 
     <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/switchMoveClassification"

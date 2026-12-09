@@ -146,7 +146,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="Evaluation Bar: Start a Second Bridge (Optional, e.g. in another tmux window)"
+        android:text="Evaluation Bar: Start a Second Engine Bridge (Optional, any UCI engine, e.g. in another tmux window)"
         android:textColor="@color/textPrimary"
         android:textSize="13sp"
         android:textStyle="bold" />

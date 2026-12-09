@@ -55,16 +55,9 @@ data class Evaluation(
 }
 
 /**
- * Analyses positions on a second Stockfish instance behind its own socat bridge, e.g.
- * `socat TCP-LISTEN:2223,reuseaddr,fork EXEC:stockfish`, so evaluation never competes
- * with the engine that plays the moves.
- *
- * Each analysis uses a fresh connection; closing it ends that Stockfish process, which is
- * how a search is abandoned when the position changes.
- */
-/**
  * Result of a complete search of one position: the evaluation of the best line, the best
- * move, and the evaluation of the second-best line (null when there is only one legal move).
+ * move, and the evaluation of the second-best line (null when there is only one legal move,
+ * or the engine has no MultiPV option).
  */
 data class PositionAnalysis(
     val evaluation: Evaluation,
@@ -72,20 +65,137 @@ data class PositionAnalysis(
     val secondBest: Evaluation?
 )
 
+/**
+ * Analyses positions on a second UCI engine behind its own socat bridge, e.g.
+ * `socat TCP-LISTEN:2223,reuseaddr,fork EXEC:stockfish`, so evaluation never competes
+ * with the engine that plays the moves. Any UCI engine works (Stockfish, Lc0, Berserk, …):
+ * only standard UCI is used, and optional features such as MultiPV are used only when the
+ * engine offers them.
+ *
+ * Each analysis uses a fresh connection; closing it ends that engine process, which is
+ * how a search is abandoned when the position changes.
+ */
 class EvalEngine {
 
     /**
-     * Analyses [fen] up to [depth], calling [onUpdate] with each new evaluation as the search
-     * deepens. Returns false if the bridge could not be reached. Cancel the calling coroutine
-     * to abandon the search.
+     * Analyses [fen] up to [depth] (or [maxTimeMs], whichever comes first), calling [onUpdate]
+     * with each new evaluation as the search deepens. Returns false if the bridge could not be
+     * reached. Cancel the calling coroutine to abandon the search.
      */
     suspend fun analyse(
         fen: String,
         port: Int,
         depth: Int,
+        maxTimeMs: Int = 15_000,
         onUpdate: suspend (Evaluation) -> Unit
-    ): Boolean = withContext(Dispatchers.IO) {
+    ): Boolean = withSession(port, readTimeoutMs = 20_000) { session ->
         val whiteToMove = fen.split(" ").getOrNull(1) != "b"
+        session.start(fen, depth, maxTimeMs, multiPv = 1)
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val line = session.readLine() ?: break
+            if (line.startsWith("bestmove")) break
+            val eval = parseInfo(line, whiteToMove) ?: continue
+            onUpdate(eval)
+        }
+        session.quit()
+        true
+    } ?: false
+
+    /**
+     * Searches [fen] to [depth] (or [maxTimeMs]) with two principal variations when the engine
+     * supports it, and returns the final result, or null if the bridge could not be reached or
+     * closed early. Used for move classification.
+     */
+    suspend fun analysePosition(
+        fen: String,
+        port: Int,
+        depth: Int,
+        maxTimeMs: Int = 5_000
+    ): PositionAnalysis? = withSession(port, readTimeoutMs = 30_000) { session ->
+        val whiteToMove = fen.split(" ").getOrNull(1) != "b"
+        session.start(fen, depth, maxTimeMs, multiPv = 2)
+
+        var best: Evaluation? = null
+        var second: Evaluation? = null
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val line = session.readLine() ?: return@withSession null
+            if (line.startsWith("bestmove")) {
+                val move = line.split(" ").getOrNull(1)?.takeIf { it != "(none)" && it != "0000" }
+                session.quit()
+                val evaluation = best ?: return@withSession null
+                // A second line from a shallower depth than the best line is stale.
+                val secondBest = second?.takeIf { it.depth >= evaluation.depth }
+                return@withSession PositionAnalysis(evaluation, move, secondBest)
+            }
+            val (pv, eval) = parseInfoLine(line, whiteToMove) ?: continue
+            if (pv == 1) best = eval else if (pv == 2) second = eval
+        }
+        @Suppress("UNREACHABLE_CODE")
+        null
+    }
+
+    /** One UCI conversation over a socket. */
+    private class UciSession(socket: Socket) {
+        private val writer = OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8)
+        private val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
+
+        fun readLine(): String? = reader.readLine()
+
+        private fun send(command: String) {
+            writer.write(command)
+            writer.write("\n")
+            writer.flush()
+        }
+
+        /** Reads lines until one starts with [token]; returns the lines read before it. */
+        private fun readUntil(token: String): List<String> {
+            val lines = mutableListOf<String>()
+            while (true) {
+                val line = reader.readLine() ?: throw java.io.EOFException("Engine closed before '$token'")
+                if (line.trim().startsWith(token)) return lines
+                lines.add(line)
+            }
+        }
+
+        /**
+         * Runs the UCI handshake, waiting for each reply as the protocol requires (some engines
+         * drop commands sent early, and engines like Lc0 need time to load their network), then
+         * starts the search. MultiPV is only set when the engine lists that option.
+         */
+        fun start(fen: String, depth: Int, maxTimeMs: Int, multiPv: Int) {
+            send("uci")
+            val options = readUntil("uciok")
+                .filter { it.startsWith("option name ") }
+                .map { it.removePrefix("option name ").substringBefore(" type ").trim().lowercase() }
+                .toSet()
+            if (multiPv > 1 && "multipv" in options) {
+                send("setoption name MultiPV value $multiPv")
+            }
+            send("isready")
+            readUntil("readyok")
+            send("ucinewgame")
+            send("position fen $fen")
+            // Depth alone can take very long on engines that count depth differently (e.g. Lc0),
+            // so the search is also capped by time; the engine stops at whichever comes first.
+            send("go depth $depth movetime $maxTimeMs")
+        }
+
+        fun quit() {
+            try { send("quit") } catch (_: Exception) {}
+        }
+    }
+
+    /**
+     * Connects to the bridge on [port] and runs [block] with a session, closing the socket
+     * afterwards or when the coroutine is cancelled. Returns null if the bridge can't be used.
+     */
+    private suspend fun <T> withSession(
+        port: Int,
+        readTimeoutMs: Int,
+        block: suspend (UciSession) -> T?
+    ): T? = withContext(Dispatchers.IO) {
         val socket = Socket()
         // Closing the socket is the only way to unblock readLine() when the coroutine is cancelled.
         val closer = currentCoroutineContext()[kotlinx.coroutines.Job]?.invokeOnCompletion {
@@ -93,87 +203,12 @@ class EvalEngine {
         }
         try {
             socket.connect(InetSocketAddress("127.0.0.1", port), 1500)
-            socket.soTimeout = 20_000
-
-            val writer = OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8)
-            val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
-
-            writer.write("uci\n")
-            writer.write("position fen $fen\n")
-            writer.write("go depth $depth\n")
-            writer.flush()
-
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                val line = reader.readLine() ?: break
-                if (line.startsWith("bestmove")) break
-                val eval = parseInfo(line, whiteToMove) ?: continue
-                onUpdate(eval)
-            }
-            try {
-                writer.write("quit\n")
-                writer.flush()
-            } catch (_: Exception) {}
-            true
+            socket.soTimeout = readTimeoutMs
+            block(UciSession(socket))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Eval bridge on port $port unavailable: ${e.message}")
-            false
-        } finally {
-            closer?.dispose()
-            try { socket.close() } catch (_: Exception) {}
-        }
-    }
-
-    /**
-     * Searches [fen] to [depth] with two principal variations and returns the final result,
-     * or null if the bridge could not be reached or closed early. Used for move classification.
-     */
-    suspend fun analysePosition(fen: String, port: Int, depth: Int): PositionAnalysis? = withContext(Dispatchers.IO) {
-        val whiteToMove = fen.split(" ").getOrNull(1) != "b"
-        val socket = Socket()
-        val closer = currentCoroutineContext()[kotlinx.coroutines.Job]?.invokeOnCompletion {
-            try { socket.close() } catch (_: Exception) {}
-        }
-        try {
-            socket.connect(InetSocketAddress("127.0.0.1", port), 1500)
-            socket.soTimeout = 30_000
-
-            val writer = OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8)
-            val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
-
-            writer.write("uci\n")
-            writer.write("setoption name MultiPV value 2\n")
-            writer.write("position fen $fen\n")
-            writer.write("go depth $depth\n")
-            writer.flush()
-
-            var best: Evaluation? = null
-            var second: Evaluation? = null
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                val line = reader.readLine() ?: return@withContext null
-                if (line.startsWith("bestmove")) {
-                    val move = line.split(" ").getOrNull(1)?.takeIf { it != "(none)" }
-                    try {
-                        writer.write("quit\n")
-                        writer.flush()
-                    } catch (_: Exception) {}
-                    val evaluation = best ?: return@withContext null
-                    // A second line from a shallower depth than the best line is stale.
-                    val secondBest = second?.takeIf { it.depth >= evaluation.depth }
-                    return@withContext PositionAnalysis(evaluation, move, secondBest)
-                }
-                val (pv, eval) = parseInfoLine(line, whiteToMove) ?: continue
-                if (pv == 1) best = eval else if (pv == 2) second = eval
-            }
-            @Suppress("UNREACHABLE_CODE")
-            null
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Analysis bridge on port $port unavailable: ${e.message}")
             null
         } finally {
             closer?.dispose()

@@ -21,6 +21,17 @@ object TermuxUtils {
     const val STORAGE_COMMAND = "termux-setup-storage && cp \$(which stockfish) ~/storage/shared/"
     const val FDROID_TERMUX_URL = "https://f-droid.org/packages/com.termux/"
 
+    /**
+     * The socat command that serves [engine] (a command or path in Termux, e.g. "stockfish",
+     * "lc0" or "~/engines/berserk") on localhost [port]. A leading "~" becomes "$HOME", which
+     * the shell expands even inside socat's EXEC: argument; commands with arguments are quoted.
+     */
+    fun socatCommand(port: Int, engine: String): String {
+        val command = engine.trim().ifEmpty { "stockfish" }.replace(Regex("^~(?=/|$)")) { "\$HOME" }
+        val exec = if (command.contains(' ')) "EXEC:\"$command\"" else "EXEC:$command"
+        return "socat TCP-LISTEN:$port,reuseaddr,fork $exec"
+    }
+
     fun isTermuxInstalled(context: Context): Boolean {
         return try {
             val pm = context.packageManager

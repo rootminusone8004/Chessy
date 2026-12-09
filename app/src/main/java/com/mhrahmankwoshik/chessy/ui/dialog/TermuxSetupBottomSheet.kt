@@ -27,7 +27,7 @@ class TermuxSetupBottomSheet : BottomSheetDialogFragment() {
         val prefs = PreferencesManager(requireContext())
         binding.tvSocketCommand.text = "socat TCP-LISTEN:${prefs.socketPort},reuseaddr,fork EXEC:stockfish"
         binding.tvInstallCommand.text = TermuxUtils.INSTALL_COMMAND
-        binding.tvEvalSocketCommand.text = "socat TCP-LISTEN:${prefs.evalPort},reuseaddr,fork EXEC:stockfish"
+        binding.tvEvalSocketCommand.text = TermuxUtils.socatCommand(prefs.evalPort, prefs.evalEnginePath)
 
         val isInstalled = TermuxUtils.isTermuxInstalled(requireContext())
         if (isInstalled) {

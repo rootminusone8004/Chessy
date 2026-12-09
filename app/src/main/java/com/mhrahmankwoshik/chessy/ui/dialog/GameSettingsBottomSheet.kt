@@ -9,6 +9,8 @@ import com.mhrahmankwoshik.chessy.data.model.EngineMode
 import com.mhrahmankwoshik.chessy.data.model.PieceColor
 import com.mhrahmankwoshik.chessy.databinding.DialogGameSettingsBinding
 import com.mhrahmankwoshik.chessy.util.PreferencesManager
+import com.mhrahmankwoshik.chessy.util.TermuxUtils
+import androidx.core.widget.doAfterTextChanged
 
 class GameSettingsBottomSheet(
     private val onSettingsSaved: (colorChanged: Boolean) -> Unit
@@ -47,9 +49,23 @@ class GameSettingsBottomSheet(
         // 4. Evaluation bar
         binding.switchEvalBar.isChecked = prefs.isEvalBarEnabled
         binding.etEvalPort.setText(prefs.evalPort.toString())
+        binding.etEvalEngine.setText(prefs.evalEnginePath)
         binding.switchMoveClassification.isChecked = prefs.isMoveClassificationEnabled
+        fun updateEvalBridgeCommand() {
+            val port = binding.etEvalPort.text?.toString()?.toIntOrNull() ?: 2223
+            val engine = binding.etEvalEngine.text?.toString().orEmpty()
+            binding.tvEvalBridgeCommand.text = TermuxUtils.socatCommand(port, engine)
+        }
+        updateEvalBridgeCommand()
+        binding.etEvalPort.doAfterTextChanged { updateEvalBridgeCommand() }
+        binding.etEvalEngine.doAfterTextChanged { updateEvalBridgeCommand() }
+        binding.btnCopyEvalBridgeCommand.setOnClickListener {
+            TermuxUtils.copyToClipboard(requireContext(), "Eval Bridge Command", binding.tvEvalBridgeCommand.text.toString())
+        }
         fun updateEvalPortEnabled() {
-            binding.tilEvalPort.isEnabled = binding.switchEvalBar.isChecked || binding.switchMoveClassification.isChecked
+            val enabled = binding.switchEvalBar.isChecked || binding.switchMoveClassification.isChecked
+            binding.tilEvalPort.isEnabled = enabled
+            binding.tilEvalEngine.isEnabled = enabled
         }
         updateEvalPortEnabled()
         binding.switchEvalBar.setOnCheckedChangeListener { _, _ -> updateEvalPortEnabled() }
@@ -72,6 +88,7 @@ class GameSettingsBottomSheet(
             prefs.isEvalBarEnabled = binding.switchEvalBar.isChecked
             prefs.isMoveClassificationEnabled = binding.switchMoveClassification.isChecked
             prefs.evalPort = binding.etEvalPort.text?.toString()?.toIntOrNull() ?: 2223
+            prefs.evalEnginePath = binding.etEvalEngine.text?.toString()?.trim().orEmpty()
 
             onSettingsSaved(colorChanged)
             dismiss()

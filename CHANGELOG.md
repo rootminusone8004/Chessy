@@ -2,6 +2,18 @@
 
 All notable changes to the **Chessy** project will be documented in this file.
 
+## [1.5.1] - 2026-12-09
+### Added
+- **Any UCI engine for the evaluation bar and move labels**:
+  - New **Eval Engine** field in Settings: enter the engine's command or path in Termux (e.g. `stockfish`, `lc0`, `~/engines/berserk`). Settings shows the matching bridge command, ready to copy, and the Termux setup sheet uses it too.
+  - A leading `~` becomes `$HOME` in the bridge command, and commands with arguments are quoted (e.g. `EXEC:"lc0 --weights=…"`).
+
+### Fixed
+- **Eval bridge with engines other than Stockfish**:
+  - Chessy now waits for the engine's `uciok` and `readyok` replies before starting a search, so engines that ignore early commands or take time to load (like Lc0) work.
+  - MultiPV is only set when the engine offers it. Engines without it still get Brilliant labels; only the "only good move" kind of Great needs it.
+  - Every analysis is capped by time as well as depth, so engines that count depth differently can't search forever.
+
 ## [1.5.0] - 2026-12-09
 ### Added
 - **Evaluation Bar**:

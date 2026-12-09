@@ -86,7 +86,8 @@ object MoveClassifier {
         // and not already completely winning without it (the next-best move isn't winning).
         if (nearlyBest &&
             outlook(playedWin) != Outlook.LOSING &&
-            secondWin != null && outlook(secondWin) != Outlook.WINNING &&
+            // Without a second line (engine has no MultiPV), judge by the best line instead.
+            outlook(secondWin ?: bestWin) != Outlook.WINNING &&
             isSacrifice(input.boardBefore, input.boardAfter, input.move)
         ) {
             return MoveClassification.BRILLIANT

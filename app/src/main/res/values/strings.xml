@@ -55,6 +55,7 @@
     <string name="settings_socket_port">TCP Port (Default: 2222)</string>
     <string name="settings_eval_port">Eval TCP Port (Default: 2223)</string>
     <string name="settings_eval_bar">Show Evaluation Bar</string>
+    <string name="settings_eval_engine">Eval Engine</string>
     <string name="settings_move_classification">Classify Moves</string>
     <string name="eval_bar_description">Evaluation bar</string>
     <string name="settings_haptic_feedback">Haptic Feedback</string>

@@ -2,7 +2,7 @@
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-800000.svg)
 &nbsp;&nbsp;
-![release: 1.5.0](https://img.shields.io/badge/release-1.5.0-blue.svg)
+![release: 1.5.1](https://img.shields.io/badge/release-1.5.1-blue.svg)
 
 <img src="fastlane/metadata/android/en-US/images/icon.png" alt="Chessy" width="50">
 
@@ -37,11 +37,13 @@ Chessy has **no built-in chess engine**. It needs [Termux](https://f-droid.org/p
 pkg update -y && pkg install -y stockfish
 ```
 
-For the evaluation bar and move labels, also run a second Stockfish bridge (for example in another tmux window):
+For the evaluation bar and move labels, also run a second engine bridge (for example in another tmux window):
 
 ```bash
 socat TCP-LISTEN:2223,reuseaddr,fork EXEC:stockfish
 ```
+
+The second engine can be any UCI engine (Stockfish, Lc0, Berserk, …): set it in **Settings → Eval Engine**.
 
 The app walks you through the rest of the setup. See [USAGE.md](USAGE.md) for the full guide.
 

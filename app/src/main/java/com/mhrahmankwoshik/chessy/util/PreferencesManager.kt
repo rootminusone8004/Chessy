@@ -37,6 +37,11 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("eval_port", 2223)
         set(value) = prefs.edit().putInt("eval_port", value).apply()
 
+    /** Command or path, in Termux, of the UCI engine behind the eval bridge. */
+    var evalEnginePath: String
+        get() = prefs.getString("eval_engine_path", "stockfish")?.takeIf { it.isNotBlank() } ?: "stockfish"
+        set(value) = prefs.edit().putString("eval_engine_path", value).apply()
+
     var isEvalBarEnabled: Boolean
         get() = prefs.getBoolean("is_eval_bar_enabled", true)
         set(value) = prefs.edit().putBoolean("is_eval_bar_enabled", value).apply()
