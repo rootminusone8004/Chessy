@@ -2,6 +2,14 @@
 
 All notable changes to the **Chessy** project will be documented in this file.
 
+## [1.6.0] - 2026-12-11
+### Added
+- **Let the Reviewer Engine Play** (for the rare moment Stockfish needs help):
+  - Tap Stockfish's player card above the board, then **Reviewer Plays**, and the reviewer engine on the eval port plays Stockfish's move instead.
+  - Right after Stockfish moved, its move is taken back and replaced. While Stockfish is thinking, or when it's Stockfish's turn, its search is stopped and the reviewer plays.
+  - The reviewer thinks to depth 20 or for 6 seconds, whichever comes first. If it picks the same move as Stockfish, you're told so.
+  - If the reviewer engine can't be reached, Stockfish's move is kept, or Stockfish plays as usual.
+
 ## [1.5.2] - 2026-12-09
 ### Fixed
 - **Game Settings and Termux setup sheets**: Both now scroll and open at full height, instead of being cut off at the bottom on smaller screens (the new evaluation settings made them taller than the screen).

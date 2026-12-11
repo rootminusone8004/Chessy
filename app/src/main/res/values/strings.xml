@@ -58,6 +58,8 @@
     <string name="settings_eval_engine">Eval Engine</string>
     <string name="settings_move_classification">Classify Moves</string>
     <string name="eval_bar_description">Evaluation bar</string>
+    <string name="reviewer_move_title">Let the Reviewer Engine Play?</string>
+    <string name="reviewer_move_confirm">Reviewer Plays</string>
     <string name="settings_haptic_feedback">Haptic Feedback</string>
 
     <string name="action_cancel">Cancel</string>

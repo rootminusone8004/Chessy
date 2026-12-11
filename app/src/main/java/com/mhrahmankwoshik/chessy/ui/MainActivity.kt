@@ -118,6 +118,11 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.tooltip_move_for_stockfish)
         )
 
+        // Rarely needed, so it lives behind a tap on the engine's card rather than in the toolbar.
+        binding.layoutTopPlayer.setOnClickListener {
+            showReviewerMoveDialog()
+        }
+
         binding.btnFlipBoard.setOnClickListener {
             viewModel.flipBoard()
         }
@@ -542,6 +547,32 @@ class MainActivity : AppCompatActivity() {
         ) { fen, chosenColor ->
             viewModel.startNewGame(chosenColor, startFen = fen)
         }.show(supportFragmentManager, CustomPositionBottomSheet.TAG)
+    }
+
+    /** Offers to let the reviewer engine (eval bridge) play Stockfish's move. */
+    private fun showReviewerMoveDialog() {
+        val port = viewModel.prefs.evalPort
+        val message = when (val situation = viewModel.reviewerMoveSituation()) {
+            null -> {
+                Toast.makeText(this, "No Stockfish move for the reviewer engine to play right now", Toast.LENGTH_SHORT).show()
+                return
+            }
+            is ChessViewModel.ReviewerMoveSituation.ReplaceLastMove ->
+                "Stockfish's last move, ${situation.san}, will be taken back, and the reviewer engine " +
+                    "(port $port) will play instead.\n\nIf the reviewer engine can't be reached, ${situation.san} is kept."
+            ChessViewModel.ReviewerMoveSituation.PlayNow ->
+                "The reviewer engine (port $port) will play Stockfish's move" +
+                    (if (viewModel.isEngineThinking.value == true) ", stopping Stockfish's search." else ".") +
+                    "\n\nIf the reviewer engine can't be reached, Stockfish plays as usual."
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.reviewer_move_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.reviewer_move_confirm) { _, _ ->
+                viewModel.requestReviewerEngineMove()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun showResignConfirmation() {

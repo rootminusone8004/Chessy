@@ -113,6 +113,18 @@ class EvalEngineProtocolTest {
     }
 
     @Test
+    fun reviewerEngineGivesABestMove() = runBlocking {
+        val engine = FakeEngine(supportsMultiPv = true)
+        val move = EvalEngine().bestMove(startFen, engine.port, depth = 20, maxTimeMs = 6000)
+
+        assertNull(engine.protocolError, engine.protocolError)
+        assertEquals("e2e4", move)
+        // Playing a move needs full strength: no second line.
+        assertFalse(engine.received.any { it.startsWith("setoption name MultiPV") })
+        assertTrue(engine.received.contains("go depth 20 movetime 6000"))
+    }
+
+    @Test
     fun bridgeCommandUsesTheChosenEngine() {
         assertEquals("socat TCP-LISTEN:2223,reuseaddr,fork EXEC:stockfish", TermuxUtils.socatCommand(2223, ""))
         assertEquals("socat TCP-LISTEN:2224,reuseaddr,fork EXEC:lc0", TermuxUtils.socatCommand(2224, " lc0 "))

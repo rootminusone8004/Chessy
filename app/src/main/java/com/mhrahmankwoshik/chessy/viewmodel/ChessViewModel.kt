@@ -450,6 +450,95 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         triggerEngineMove(candidateMoves = candidateMoves, undoneFallbackMove = undone)
     }
 
+    /** What asking the reviewer engine to play would do right now. */
+    sealed class ReviewerMoveSituation {
+        /** Stockfish's last move [san] would be taken back and replaced. */
+        data class ReplaceLastMove(val san: String) : ReviewerMoveSituation()
+        /** It is Stockfish's move (possibly while it is thinking); the reviewer would play it. */
+        object PlayNow : ReviewerMoveSituation()
+    }
+
+    /** Null when there is no Stockfish move for the reviewer engine to play. */
+    fun reviewerMoveSituation(): ReviewerMoveSituation? {
+        if (chessGame.status != GameStatus.ACTIVE) return null
+        if (isReviewerMoving) return null
+        val manualFallback = manualEngineMoveFallback
+        return when {
+            _isManualEngineMoveMode.value == true && manualFallback != null ->
+                ReviewerMoveSituation.ReplaceLastMove(manualFallback.san)
+            _isEngineThinking.value == true || chessGame.isEngineTurn() -> ReviewerMoveSituation.PlayNow
+            chessGame.isPlayerTurn() && chessGame.moveHistory.isNotEmpty() ->
+                ReviewerMoveSituation.ReplaceLastMove(chessGame.moveHistory.last().san)
+            else -> null
+        }
+    }
+
+    /** True while the reviewer engine is choosing a move on Stockfish's behalf. */
+    private var isReviewerMoving = false
+
+    /**
+     * Rare rescue: the reviewer engine (the eval bridge) plays Stockfish's move instead of it.
+     * Works when it is Stockfish's turn (stopping Stockfish if it is thinking), or right after
+     * Stockfish moved (that move is taken back first). If the reviewer can't be reached, the
+     * taken-back move is restored, or Stockfish plays as usual.
+     */
+    fun requestReviewerEngineMove() {
+        val situation = reviewerMoveSituation() ?: return
+
+        // Take back the move being replaced, remembering it in case the reviewer fails.
+        var fallback: Move? = null
+        if (_isManualEngineMoveMode.value == true) {
+            fallback = manualEngineMoveFallback
+            _isManualEngineMoveMode.value = false
+            manualEngineMoveFallback = null
+        } else if (situation is ReviewerMoveSituation.ReplaceLastMove) {
+            fallback = chessGame.undoEngineMoveOnly() ?: return
+            SoundPlayer.playMove()
+        }
+
+        engineJob?.cancel()
+        currentTurnExcludedMoves.clear()
+        isReviewerMoving = true
+        _isEngineThinking.value = true
+        _engineStatusText.value = "Reviewer engine thinking…"
+        updateGameState()
+
+        val fen = chessGame.board.toFen()
+        val port = prefs.evalPort
+        engineJob = viewModelScope.launch {
+            try {
+                val uci = evalEngine.bestMove(fen, port, REVIEWER_MOVE_DEPTH, REVIEWER_MOVE_TIME_MS)
+                _isEngineThinking.value = false
+                val executed = uci?.let { chessGame.makeEngineMove(it) }
+                if (executed != null) {
+                    if (executed.capturedPiece != null) SoundPlayer.playCapture() else SoundPlayer.playMove()
+                    _engineStatusText.value = "Reviewer engine played ${executed.san}"
+                    _isLastMoveBookMove.value = false
+                    _currentOpening.value = withContext(Dispatchers.Default) { detectCurrentOpening() }
+                    _userFeedbackMessage.value = if (fallback != null && fallback.uci == executed.uci) {
+                        "Reviewer engine also chose ${executed.san}"
+                    } else {
+                        "Reviewer engine played ${executed.san}"
+                    }
+                    updateGameState()
+                } else {
+                    _userFeedbackMessage.value = "Reviewer engine on port $port did not give a move"
+                    if (fallback != null) {
+                        chessGame.makeEngineMove(fallback.uci)
+                        _engineStatusText.value = engineManager.activeEngineDescription
+                        updateGameState()
+                    } else {
+                        isReviewerMoving = false
+                        // Nothing to restore: let Stockfish play its own move.
+                        triggerEngineMove()
+                    }
+                }
+            } finally {
+                isReviewerMoving = false
+            }
+        }
+    }
+
     /**
      * Toggles manual move mode on behalf of Stockfish.
      * Can be invoked when Stockfish has just played (rolls back Stockfish's move),
@@ -709,5 +798,9 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
         private const val EVAL_DEPTH = 18
         private const val REVIEW_DEPTH = 14
+
+        /** The reviewer's move is a rare rescue, so it may think deeper than the playing engine. */
+        private const val REVIEWER_MOVE_DEPTH = 20
+        private const val REVIEWER_MOVE_TIME_MS = 6_000
     }
 }

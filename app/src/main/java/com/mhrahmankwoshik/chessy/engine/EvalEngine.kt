@@ -136,6 +136,31 @@ class EvalEngine {
         null
     }
 
+    /**
+     * Asks the engine on [port] for its best move in [fen], searching to [depth] or for
+     * [maxTimeMs], whichever comes first. Returns the move in UCI notation, or null if the
+     * bridge could not be reached or the engine gave no move. Used when the reviewer engine
+     * plays a move on behalf of the playing engine.
+     */
+    suspend fun bestMove(
+        fen: String,
+        port: Int,
+        depth: Int,
+        maxTimeMs: Int
+    ): String? = withSession(port, readTimeoutMs = maxTimeMs + 20_000) { session ->
+        session.start(fen, depth, maxTimeMs, multiPv = 1)
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val line = session.readLine() ?: return@withSession null
+            if (line.startsWith("bestmove")) {
+                session.quit()
+                return@withSession line.split(" ").getOrNull(1)?.takeIf { it != "(none)" && it != "0000" }
+            }
+        }
+        @Suppress("UNREACHABLE_CODE")
+        null
+    }
+
     /** One UCI conversation over a socket. */
     private class UciSession(socket: Socket) {
         private val writer = OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8)

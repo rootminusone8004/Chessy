@@ -81,6 +81,15 @@ To use another engine, enter its command or path in **Settings** → **Eval Engi
 - Engines without the MultiPV option still work: only the "only good move" case of **Great** needs it, so you may see fewer Great moves.
 - The eval bridge is optional: the game works without it.
 
+### Let the Reviewer Engine Play (rarely needed)
+
+If Stockfish is about to play, or has just played, a move you think is poor, the reviewer engine (the one on the eval port) can play that move instead. **Tap Stockfish's player card** above the board, then **Reviewer Plays**.
+
+- **Right after Stockfish moved:** its move is taken back and the reviewer engine plays instead. If the reviewer engine picks the same move, you're told so.
+- **While Stockfish is thinking, or it's Stockfish's turn:** Stockfish's search is stopped and the reviewer engine plays.
+- The reviewer engine thinks to depth 20 or for 6 seconds, whichever comes first.
+- If the reviewer engine can't be reached, Stockfish's move is kept, or Stockfish plays as usual.
+
 ---
 
 ## Move Classification
