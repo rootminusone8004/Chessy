@@ -93,6 +93,45 @@ class MoveClassifierTest {
     }
 
     @Test
+    fun partialGainAfterTheOpponentsBlunderIsAMissNotABlunder() {
+        // Equal, then the opponent hangs their queen (+9 available). Winning a knight instead
+        // (+3) is a big leap from equal, but lets most of the chance go: a Miss.
+        assertEquals(MoveClassification.MISS, classify(start, "d2d4", 900, "e2e4", 300, priorCp = 0))
+    }
+
+    @Test
+    fun endingWorseThanBeforeTheOpponentsSlipIsJudgedByTheTable() {
+        // Equal before the slip; the move leaves the mover losing: a plain Blunder.
+        assertEquals(MoveClassification.BLUNDER, classify(start, "d2d4", 900, "e2e4", -300, priorCp = 0))
+    }
+
+    @Test
+    fun whiteCheckmateIsBestEvenWhenTheEnginePreferredAnotherMove() {
+        // Scholar's mate position: 4.Qxf7# is mate, but pretend the engine named another move.
+        val fen = "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4"
+        val (before, after, move) = play(fen, "h5f7")
+        val result = MoveClassifier.classify(
+            MoveClassifier.Input(
+                boardBefore = before,
+                boardAfter = after,
+                move = move,
+                before = PositionAnalysis(Evaluation(mateIn = 1, centipawns = 100_000), "c4f7", Evaluation(500)),
+                after = MoveReviewer.terminalAnalysis(after)!!,
+                isBook = false
+            )
+        )
+        assertTrue(result == MoveClassification.BEST || result == MoveClassification.GREAT)
+    }
+
+    @Test
+    fun finishedGamesFavourTheWinner() {
+        assertTrue(Evaluation.whiteMates().favoursWhite)
+        assertEquals(100.0, Evaluation.whiteMates().whiteWinPercent, 0.0)
+        assertFalse(Evaluation.blackMates().favoursWhite)
+        assertEquals(0.0, Evaluation.blackMates().whiteWinPercent, 0.0)
+    }
+
+    @Test
     fun sameLossWithoutAnOpponentMistakeIsAMistake() {
         // Already +4 before the opponent's move: dropping to +1.5 is your own mistake.
         assertEquals(MoveClassification.MISTAKE, classify(start, "d2d4", 400, "e2e4", 150, priorCp = 400))

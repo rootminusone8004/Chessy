@@ -21,7 +21,11 @@ import com.mhrahmankwoshik.chessy.game.MoveGenerator
  * - Brilliant: best or nearly best, a good piece sacrifice, not in a bad position afterwards,
  *   and not completely winning even without it.
  * - Miss: failing to capitalise on the opponent's mistake, missing the chance to improve
- *   (e.g. to a winning position), often ending equal or worse.
+ *   (e.g. to a winning position), often ending equal or worse. "Often", not always: a move
+ *   that still gains from the opponent's slip, but lets most of it go, is a Miss rather than
+ *   a Blunder. Only a move that leaves the mover worse off than before the slip is judged by
+ *   the table alone.
+ * - A move that delivers checkmate is always at least Best.
  *
  * Chess.com also adjusts winning chances and these rules for the player's rating; its formula
  * is not published, so a fixed curve is used here (see [Evaluation.whiteWinPercent]).
@@ -76,7 +80,9 @@ object MoveClassifier {
         val bestWin = win(input.before.evaluation)
         val playedWin = win(input.after.evaluation)
         val loss = (bestWin - playedWin).coerceAtLeast(0.0)
-        val isBest = input.before.bestMove?.let { sameMove(it, input.move.uci) } == true
+        // Checkmate can't be bettered, even when the engine preferred a different mate.
+        val deliversMate = input.after.evaluation.mateIn == 0 && playedWin == 100.0
+        val isBest = deliversMate || input.before.bestMove?.let { sameMove(it, input.move.uci) } == true
         val nearlyBest = isBest || loss <= EXCELLENT_MAX
         val secondWin = input.before.secondBest?.let { win(it) }
         // Where the mover stood before the opponent's last move.
@@ -104,10 +110,13 @@ object MoveClassifier {
         if (isBest) return MoveClassification.BEST
 
         // Miss: the opponent's last move offered a better outcome than the mover had before it,
-        // and this move let it slip, ending no better off than before the opponent's mistake.
+        // and this move let (most of) it slip. It may still leave the mover better off than
+        // before the opponent's mistake (e.g. winning a knight when the queen was hanging);
+        // that is a missed chance, not a Blunder. Ending worse off than before the slip is
+        // judged by the table below.
         if (priorWin != null &&
             outlook(bestWin) > outlook(priorWin) &&
-            outlook(playedWin) <= outlook(priorWin) &&
+            outlook(playedWin) >= outlook(priorWin) &&
             loss > GOOD_MAX
         ) {
             return MoveClassification.MISS

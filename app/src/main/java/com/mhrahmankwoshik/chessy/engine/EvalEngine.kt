@@ -46,7 +46,11 @@ data class Evaluation(
 
     /** True when the evaluation favours White (or is level). */
     val favoursWhite: Boolean
-        get() = if (mateIn != null) mateIn > 0 else centipawns >= 0
+        get() = when {
+            // "Mate 0" (the game is over) has no sign; the winner is in the centipawns.
+            mateIn == null || mateIn == 0 -> centipawns >= 0
+            else -> mateIn > 0
+        }
 
     companion object {
         fun whiteMates() = Evaluation(mateIn = 0, centipawns = 100_000)

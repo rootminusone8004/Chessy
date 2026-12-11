@@ -106,7 +106,7 @@ Every move, yours and Stockfish's, gets a label once the eval bridge has analyse
 | **Book** | 📖 | Follows a line in the opening book. |
 | **Inaccuracy** | `?!` | A noticeably weaker move. |
 | **Mistake** | `?` | A clearly bad move. |
-| **Miss** | ✗ | Your opponent's mistake gave you a chance (e.g. to get a winning position) and you let it slip. |
+| **Miss** | ✗ | Your opponent's mistake gave you a chance (e.g. to win their queen) and you let most of it slip, even if your move still improved your position (e.g. you won a knight instead). |
 | **Blunder** | `??` | A move that throws away the game or lots of material. |
 
 Labels follow chess.com's help article *How are moves classified?*. Excellent through Blunder depend on how much the move lowers the mover's winning chances compared with Stockfish's best move: up to 2%, 5%, 10% and 20%, then Blunder. Losing a pawn when you are far ahead costs much less than losing one in an equal position. A position counts as winning at about +2 pawns or more and losing at about −2 or less. Chess.com also adjusts for the player's rating, but its formula is not published, so Chessy judges everyone the same way. Turn labels off in **Settings** → **Classify Moves**. They use the same eval port as the evaluation bar.

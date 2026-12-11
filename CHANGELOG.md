@@ -2,6 +2,16 @@
 
 All notable changes to the **Chessy** project will be documented in this file.
 
+## [1.6.1] - 2026-12-12
+### Fixed
+- **Move classification**:
+  - A move that still gains from the opponent's mistake, but lets most of the chance go (e.g. winning a knight when their queen was hanging), is now a **Miss** instead of a **Blunder**. Ending up worse off than before the opponent's mistake is still judged as usual.
+  - White's checkmating move could be labelled a Blunder when Stockfish preferred a different mate. A checkmating move is now always at least **Best**.
+- **Evaluation bar**: When White delivers checkmate, the bar now fills to White's side instead of Black's.
+
+### Added
+- A test that runs move classification against a real Stockfish on known games (Scholar's, Fool's and Legal's mate). It runs where Stockfish is installed and is skipped otherwise.
+
 ## [1.6.0] - 2026-12-11
 ### Added
 - **Let the Reviewer Engine Play** (for the rare moment Stockfish needs help):
