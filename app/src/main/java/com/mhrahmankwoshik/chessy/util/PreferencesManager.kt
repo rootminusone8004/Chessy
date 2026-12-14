@@ -51,6 +51,11 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean("is_move_classification_enabled", true)
         set(value) = prefs.edit().putBoolean("is_move_classification_enabled", value).apply()
 
+    /** Site whose pieces the board scanner reads: "lichess" or "chesscom". */
+    var scanSite: String
+        get() = prefs.getString("scan_site", "lichess") ?: "lichess"
+        set(value) = prefs.edit().putString("scan_site", value).apply()
+
     var customEnginePath: String
         get() = prefs.getString("custom_engine_path", "stockfish") ?: "stockfish"
         set(value) = prefs.edit().putString("custom_engine_path", value).apply()

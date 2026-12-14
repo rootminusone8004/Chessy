@@ -1,7 +1,9 @@
 package com.mhrahmankwoshik.chessy.ui.dialog
 
+import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -9,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.core.widget.ImageViewCompat
 import androidx.core.widget.doAfterTextChanged
@@ -23,6 +26,7 @@ import com.mhrahmankwoshik.chessy.data.model.Square
 import com.mhrahmankwoshik.chessy.databinding.DialogCustomPositionBinding
 import com.mhrahmankwoshik.chessy.game.ChessBoard
 import com.mhrahmankwoshik.chessy.game.FenUtil
+import com.mhrahmankwoshik.chessy.ui.ScanBoardActivity
 import com.mhrahmankwoshik.chessy.util.TermuxUtils
 
 /**
@@ -31,9 +35,11 @@ import com.mhrahmankwoshik.chessy.util.TermuxUtils
  * FEN text field are all kept in sync.
  */
 class CustomPositionBottomSheet(
-    private val currentFen: String,
-    private val defaultColor: PieceColor,
-    private val onStart: (fen: String, playerColor: PieceColor) -> Unit
+    // Defaults give the no-argument constructor Android uses to rebuild the sheet after the
+    // app was closed in the background (e.g. while the camera app scanned a board)
+    private val currentFen: String = FenUtil.STARTING_FEN,
+    private val defaultColor: PieceColor = PieceColor.WHITE,
+    private val onStart: ((fen: String, playerColor: PieceColor) -> Unit)? = null
 ) : BottomSheetDialogFragment() {
 
     private var _binding: DialogCustomPositionBinding? = null
@@ -58,6 +64,15 @@ class CustomPositionBottomSheet(
      */
     private var autoCastling = false
 
+    /** Opens the board scanner; a position it reads replaces the one being edited. */
+    private val scanBoard = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val fen = result.data?.getStringExtra(ScanBoardActivity.EXTRA_FEN)
+        if (result.resultCode == Activity.RESULT_OK && fen != null && _binding != null) {
+            binding.switchMirror.isChecked = false
+            loadIntoEditor(fen)
+        }
+    }
+
     /** True while controls are updated programmatically, so their listeners don't feed back. */
     private var isSyncing = false
 
@@ -76,6 +91,11 @@ class CustomPositionBottomSheet(
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        if (onStart == null) {
+            // Rebuilt by Android without the game's callback: nothing to start a game with
+            dismissAllowingStateLoss()
+            return
+        }
 
         buildPalette()
 
@@ -130,6 +150,9 @@ class CustomPositionBottomSheet(
         binding.tilFen.setEndIconOnClickListener {
             TermuxUtils.copyToClipboard(requireContext(), "FEN", binding.etFen.text?.toString().orEmpty())
         }
+        binding.btnScanBoard.setOnClickListener {
+            scanBoard.launch(Intent(requireContext(), ScanBoardActivity::class.java))
+        }
         binding.btnPasteFen.setOnClickListener {
             val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             val text = clipboard.primaryClip?.takeIf { it.itemCount > 0 }
@@ -145,7 +168,7 @@ class CustomPositionBottomSheet(
             val fen = validFen ?: return@setOnClickListener
             val color = if (binding.toggleSide.checkedButtonId == R.id.btnSideBlack) PieceColor.BLACK else PieceColor.WHITE
             dismiss()
-            onStart(fen, color)
+            onStart?.invoke(fen, color)
         }
 
         loadIntoEditor(KINGS_ONLY_FEN)

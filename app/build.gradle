@@ -123,7 +123,20 @@ dependencies {
     implementation libs.coroutines.core
     implementation libs.coroutines.android
 
+    // In-app camera for the board scanner
+    implementation libs.camera.camera2
+    implementation libs.camera.lifecycle
+    implementation libs.camera.view
+
     testImplementation libs.junit
     androidTestImplementation libs.ext.junit
     androidTestImplementation libs.espresso.core
+}
+
+// Real pictures for BoardScannerTest.scansRealPictures: ./gradlew test -PscanSamples=<folder>
+tasks.withType(Test).configureEach {
+    if (project.hasProperty('scanSamples')) {
+        systemProperty 'scanSamples', project.property('scanSamples')
+        outputs.upToDateWhen { false }
+    }
 }

@@ -2,6 +2,24 @@
 
 All notable changes to the **Chessy** project will be documented in this file.
 
+## [1.8.0] - 2026-12-15
+### Added
+- **Scan Board** in Custom Position: reads a position from a photo of a laptop screen or a screenshot showing a lichess or chess.com board in its default theme.
+  - **Learn Pieces** once per site, from a picture of the starting position. The app learns that site's pieces and empty squares from it, whichever side is at the bottom.
+  - **Read Position** then reads any position from that site and loads it into the editor.
+- **In-app camera** (CameraX):
+  - The board is found automatically, as in a document scanner. A green 8×8 grid snaps onto the board in the live preview, and the board is found again in the picture taken.
+  - Exposure is metered on the board and starts darker, so white pieces don't wash out. A **Brightness** slider adjusts it, and tapping the preview focuses there.
+- **Pick Image** reads a screenshot or saved photo. A screenshot in a site's default colors is found exactly by its colors.
+- **Adjust corners**: if the board wasn't found, or the grid sits off, drag the four corners onto the board's corners.
+- **Image enhancement**: the board is straightened, smoothed only when the picture is grainy (screen moiré), and its brightness evened out square by square. This flattens a screen that fades or washes out toward one side. The result screen's **Scan** view shows the cleaned-up board the position was read from.
+- **Reading**:
+  - Each piece's type comes from its outline, matched against both colors' pieces, so faint washed-out pieces are still recognised.
+  - Its color comes from comparing it with the learned pieces on the same square color, which also works for queens and kings on squares the starting position doesn't show them on (as in Chess960).
+- **Swap Colors** on the result screen: while it's on, tap a piece to switch it between white and black.
+- **Picture shows the board from Black's side** switch, set automatically when Black is at the bottom.
+- The app asks for camera permission only when you open the camera. Phones without a camera can still pick images.
+
 ## [1.7.1] - 2026-12-14
 ### Changed
 - **960 button in Custom Position**: Instead of a random setup, it now fills both second ranks with pawns and leaves the back ranks empty apart from the kings, for you to fill. **Mirror for the other side** still turns on, so filling White's back rank fills Black's too.

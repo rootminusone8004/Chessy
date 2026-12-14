@@ -267,14 +267,28 @@
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPasteFen"
-            style="@style/Widget.Material3.Button.TextButton"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="end"
-            android:text="Paste FEN"
-            android:textColor="@color/primaryOrange" />
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnScanBoard"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Scan Board"
+                android:textColor="@color/primaryOrange" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPasteFen"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Paste FEN"
+                android:textColor="@color/primaryOrange" />
+        </LinearLayout>
 
         <!-- Your side -->
         <TextView

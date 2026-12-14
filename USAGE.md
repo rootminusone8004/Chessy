@@ -71,6 +71,26 @@ Open **Custom Position** to build a position on the board editor or paste a FEN.
 - After **960**, castling rights switch on by themselves as soon as a king has a rook on that side of it. Tick or untick the castling boxes to set them yourself instead.
 - To castle in a Chess960 game, tap your king, then the rook you want to castle with (or drag the king onto it). The king ends on g1 and the rook on f1 (kingside), or the king on c1 and the rook on d1 (queenside), wherever they started. Every square the king and rook cross must be empty apart from themselves, and the king may not be in check, pass through an attacked square or land on one.
 
+### Scanning a board from a screen
+
+In **Custom Position**, tap **Scan Board** to read a position shown on lichess or chess.com in their default board and piece themes. Choose the site at the top.
+
+1. **Learn the pieces (once per site).** Show the starting position on the screen. Tap **Take Photo**, or **Pick Image** for a screenshot, then **Learn Pieces**. Either side may be at the bottom.
+2. **Read a position.** Show the position, take a photo or pick a screenshot, then tap **Read Position**.
+
+Taking a photo:
+- Point the camera at the board, holding the phone straight in front of the screen. When the board is found, a green grid snaps onto it. Hold still and tap **Capture**.
+- If white pieces on light squares fade away, slide **Brightness** left. Tap the preview to focus somewhere else.
+- After capture (or picking an image) the board is found again in the picture. Check that the grid sits on the squares; if it doesn't, drag the four corners onto the board's corners.
+
+On the result screen:
+- **Position** shows what was read; **Scan** shows the straightened, cleaned-up picture it was read from.
+- **Picture shows the board from Black's side** is set automatically; flip it if the board came out upside down.
+- **Swap Colors**: while it's on, tap any piece whose color is wrong to switch it between white and black. Tap **Done Swapping** when finished.
+- **Use Position** loads it into the editor (it needs exactly one king of each color). Fix any other misread squares, side to move and castling there.
+
+Tips: photograph the screen straight on, with the board filling most of the picture, and avoid glare.
+
 ---
 
 ## Evaluation Bar
