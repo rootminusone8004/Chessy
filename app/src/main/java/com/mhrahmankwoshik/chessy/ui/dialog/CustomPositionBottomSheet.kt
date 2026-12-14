@@ -24,7 +24,6 @@ import com.mhrahmankwoshik.chessy.databinding.DialogCustomPositionBinding
 import com.mhrahmankwoshik.chessy.game.ChessBoard
 import com.mhrahmankwoshik.chessy.game.FenUtil
 import com.mhrahmankwoshik.chessy.util.TermuxUtils
-import kotlin.random.Random
 
 /**
  * Lets the user build a position on a visual board editor (or paste a FEN) and start a
@@ -52,6 +51,12 @@ class CustomPositionBottomSheet(
 
     /** Sanitized FEN of the last valid input, or null if the input is currently invalid. */
     private var validFen: String? = null
+
+    /**
+     * Set by the 960 button: every castling right the back ranks allow is switched on as the
+     * user fills them, until they set the castling boxes themselves or load another position.
+     */
+    private var autoCastling = false
 
     /** True while controls are updated programmatically, so their listeners don't feed back. */
     private var isSyncing = false
@@ -82,7 +87,9 @@ class CustomPositionBottomSheet(
         binding.btnStartingFen.setOnClickListener { loadIntoEditor(FenUtil.STARTING_FEN) }
         binding.btnCurrentFen.setOnClickListener { loadIntoEditor(currentFen) }
         binding.btnChess960.setOnClickListener {
-            loadIntoEditor(FenUtil.chess960Fen(Random.nextInt(FenUtil.CHESS960_POSITIONS)))
+            // Pawns and kings only: the user fills the back ranks, mirrored for the other side
+            loadIntoEditor(CHESS960_EMPTY_FEN)
+            autoCastling = true
             binding.switchMirror.isChecked = true
         }
 
@@ -99,6 +106,7 @@ class CustomPositionBottomSheet(
         ).forEach { cb ->
             cb.setOnCheckedChangeListener { _, _ ->
                 if (isSyncing) return@setOnCheckedChangeListener
+                autoCastling = false
                 editBoard.whiteKingSideCastle = binding.cbWhiteKingSide.isChecked
                 editBoard.whiteQueenSideCastle = binding.cbWhiteQueenSide.isChecked
                 editBoard.blackKingSideCastle = binding.cbBlackKingSide.isChecked
@@ -109,6 +117,7 @@ class CustomPositionBottomSheet(
 
         binding.etFen.doAfterTextChanged { editable ->
             if (isSyncing) return@doAfterTextChanged
+            autoCastling = false
             // User typed/pasted a FEN: mirror it on the board when it can be parsed
             val text = editable?.toString()?.trim().orEmpty()
             runCatching { ChessBoard().apply { loadFen(text) } }.getOrNull()?.let {
@@ -160,8 +169,7 @@ class CustomPositionBottomSheet(
             editBoard.setPiece(from, null)
             editBoard.setPiece(square, king)
             if (isMirroring()) mirrorKingMove(from, square, king)
-            editBoard.enPassantTarget = null
-            commitBoardEdit()
+            commitPieceEdit()
             return
         }
 
@@ -187,7 +195,19 @@ class CustomPositionBottomSheet(
                 editBoard.setPiece(mirror, placed?.let { Piece(it.type, it.color.opposite()) })
             }
         }
+        commitPieceEdit()
+    }
+
+    /** Commits a piece placement, removal or king move. */
+    private fun commitPieceEdit() {
         editBoard.enPassantTarget = null
+        if (autoCastling) {
+            // Rights the placement doesn't allow are dropped again when the edit is committed
+            editBoard.whiteKingSideCastle = true
+            editBoard.whiteQueenSideCastle = true
+            editBoard.blackKingSideCastle = true
+            editBoard.blackQueenSideCastle = true
+        }
         commitBoardEdit()
     }
 
@@ -214,6 +234,7 @@ class CustomPositionBottomSheet(
 
     private fun loadIntoEditor(fen: String) {
         setPickedKing(null)
+        autoCastling = false
         editBoard = runCatching { ChessBoard().apply { loadFen(fen) } }.getOrElse { ChessBoard() }
         commitBoardEdit()
     }
@@ -345,5 +366,6 @@ class CustomPositionBottomSheet(
     companion object {
         const val TAG = "CustomPositionBottomSheet"
         private const val KINGS_ONLY_FEN = "4k3/8/8/8/8/8/8/4K3 w - - 0 1"
+        private const val CHESS960_EMPTY_FEN = "4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3 w - - 0 1"
     }
 }

@@ -62,8 +62,8 @@ class Chess960PerftTest {
             "4k3/8/8/8/8/8/8/rRK4R w KQ - 0 1",
             // A full Chess960 setup with a few pieces cleared
             "bqr1kr1n/pppppppp/8/8/8/8/PPPPPPPP/BQR1KR1N w KQkq - 0 1",
-            FenUtil.chess960Fen(959),
-            FenUtil.chess960Fen(0),
+            "rkrnnqbb/pppppppp/8/8/8/8/PPPPPPPP/RKRNNQBB w KQkq - 0 1",
+            "bbqnnrkr/pppppppp/8/8/8/8/PPPPPPPP/BBQNNRKR w KQkq - 0 1",
             FenUtil.STARTING_FEN,
             "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1"
         )

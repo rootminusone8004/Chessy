@@ -184,52 +184,6 @@ object FenUtil {
         }
     }
 
-    /** Number of distinct Chess960 starting positions. */
-    const val CHESS960_POSITIONS = 960
-
-    /**
-     * Back rank of Chess960 starting position [index] (0..959, Scharnagl numbering: 518 is
-     * the standard RNBQKBNR), as uppercase piece letters from the a-file to the h-file.
-     * Bishops stand on opposite colors and the king stands between the two rooks.
-     */
-    fun chess960BackRank(index: Int): String {
-        require(index in 0 until CHESS960_POSITIONS) { "Chess960 index out of range: $index" }
-        val rank = CharArray(8) { ' ' }
-        var n = index
-        rank[2 * (n % 4) + 1] = 'B' // light-squared bishop: b, d, f or h
-        n /= 4
-        rank[2 * (n % 4)] = 'B' // dark-squared bishop: a, c, e or g
-        n /= 4
-        fun placeOnEmpty(nth: Int, piece: Char) {
-            val file = (0 until 8).filter { rank[it] == ' ' }[nth]
-            rank[file] = piece
-        }
-        placeOnEmpty(n % 6, 'Q')
-        n /= 6
-        // Knights: n (0..9) picks one of the ten pairs among the five empty squares
-        val (k1, k2) = KNIGHT_PAIRS[n]
-        val empty = (0 until 8).filter { rank[it] == ' ' }
-        rank[empty[k1]] = 'N'
-        rank[empty[k2]] = 'N'
-        // The three squares left take rook, king, rook in that order
-        "RKR".forEach { placeOnEmpty(0, it) }
-        return String(rank)
-    }
-
-    /**
-     * Chess960 starting position [index]: the back rank from [chess960BackRank] mirrored for
-     * Black, full pawn ranks, White to move, all four castling rights (X-FEN "KQkq").
-     */
-    fun chess960Fen(index: Int): String {
-        val white = chess960BackRank(index)
-        return sanitize("${white.lowercase()}/pppppppp/8/8/8/8/PPPPPPPP/$white w KQkq - 0 1")
-    }
-
-    private val KNIGHT_PAIRS = listOf(
-        0 to 1, 0 to 2, 0 to 3, 0 to 4, 1 to 2,
-        1 to 3, 1 to 4, 2 to 3, 2 to 4, 3 to 4
-    )
-
     data class CastlingAvailability(
         val whiteKingSide: Boolean,
         val whiteQueenSide: Boolean,

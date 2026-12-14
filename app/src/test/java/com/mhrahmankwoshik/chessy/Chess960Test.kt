@@ -17,49 +17,11 @@ import org.junit.Test
 class Chess960Test {
 
     @Test
-    fun index518IsTheStandardSetup() {
-        assertEquals("RNBQKBNR", FenUtil.chess960BackRank(518))
-        assertEquals(FenUtil.STARTING_FEN, FenUtil.chess960Fen(518))
-    }
-
-    @Test
-    fun knownScharnaglPositions() {
-        assertEquals("BBQNNRKR", FenUtil.chess960BackRank(0))
-        assertEquals("RKRNNQBB", FenUtil.chess960BackRank(959))
-    }
-
-    @Test
-    fun allPositionsAreDistinctAndFollowTheRules() {
-        val ranks = (0 until FenUtil.CHESS960_POSITIONS).map { FenUtil.chess960BackRank(it) }
-        assertEquals(960, ranks.toSet().size)
-        for (rank in ranks) {
-            assertEquals(rank, "BBKNNQRR", rank.toList().sorted().joinToString(""))
-            val bishops = rank.indices.filter { rank[it] == 'B' }
-            assertTrue(rank, bishops[0] % 2 != bishops[1] % 2)
-            val rooks = rank.indices.filter { rank[it] == 'R' }
-            val king = rank.indexOf('K')
-            assertTrue(rank, king in rooks[0]..rooks[1])
-        }
-    }
-
-    @Test
-    fun everyFenIsValidAndMirrored() {
-        for (i in 0 until FenUtil.CHESS960_POSITIONS) {
-            val fen = FenUtil.chess960Fen(i)
-            assertNull(fen, FenUtil.validate(fen))
-            val rows = fen.substringBefore(' ').split('/')
-            assertEquals(rows[7].lowercase(), rows[0])
-            assertEquals("pppppppp", rows[1])
-            assertEquals("PPPPPPPP", rows[6])
-        }
-    }
-
-    @Test
-    fun chess960SetupsKeepAllCastlingRights() {
-        val fen = FenUtil.chess960Fen(959) // RKRNNQBB
-        assertEquals("KQkq", fen.split(' ')[2])
+    fun chess960SetupsAreDetected() {
+        val fen = "rkrnnqbb/pppppppp/8/8/8/8/PPPPPPPP/RKRNNQBB w KQkq - 0 1"
+        assertEquals(fen, FenUtil.sanitize(fen))
         assertTrue(FenUtil.isChess960(fen))
-        assertFalse(FenUtil.isChess960(FenUtil.chess960Fen(518)))
+        assertFalse(FenUtil.isChess960(FenUtil.STARTING_FEN))
     }
 
     private fun board(fen: String) = ChessBoard().apply { loadFen(fen) }

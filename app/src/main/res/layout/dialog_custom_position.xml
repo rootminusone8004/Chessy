@@ -31,7 +31,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Pick a piece below and tap squares to place it; tap it again to remove it. Tap a king, then a square, to move the king. 960 deals a random Chess960 setup. Or paste a FEN."
+            android:text="Pick a piece below and tap squares to place it; tap it again to remove it. Tap a king, then a square, to move the king. 960 fills the pawns and leaves the back ranks for you to fill. Or paste a FEN."
             android:textColor="@color/textSecondary"
             android:textSize="13sp" />
 

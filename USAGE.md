@@ -66,8 +66,9 @@ If Chessy does not auto-detect Stockfish or you have a custom Stockfish location
 
 Open **Custom Position** to build a position on the board editor or paste a FEN.
 
-- **960** sets up a random Chess960 starting position: pawns on both second ranks and a random back rank, mirrored for Black. It also turns on **Mirror for the other side**.
-- With **Mirror for the other side** on, every piece you place, remove or move also appears on the matching square for the other color, so you can build your own symmetrical setup.
+- **960** fills both second ranks with pawns and leaves the back ranks empty apart from the kings. It also turns on **Mirror for the other side**, so as you fill White's back rank, Black's fills to match. Tap a king, then a square, to move it; the other king follows.
+- With **Mirror for the other side** on, every piece you place, remove or move also appears on the matching square for the other color.
+- After **960**, castling rights switch on by themselves as soon as a king has a rook on that side of it. Tick or untick the castling boxes to set them yourself instead.
 - To castle in a Chess960 game, tap your king, then the rook you want to castle with (or drag the king onto it). The king ends on g1 and the rook on f1 (kingside), or the king on c1 and the rook on d1 (queenside), wherever they started. Every square the king and rook cross must be empty apart from themselves, and the king may not be in check, pass through an attacked square or land on one.
 
 ---

@@ -2,6 +2,14 @@
 
 All notable changes to the **Chessy** project will be documented in this file.
 
+## [1.7.1] - 2026-12-14
+### Changed
+- **960 button in Custom Position**: Instead of a random setup, it now fills both second ranks with pawns and leaves the back ranks empty apart from the kings, for you to fill. **Mirror for the other side** still turns on, so filling White's back rank fills Black's too.
+- After 960, castling rights switch on by themselves once a king has a rook on that side of it. Setting the castling boxes yourself stops this.
+
+### Removed
+- The random Chess960 position generator.
+
 ## [1.7.0] - 2026-12-14
 ### Added
 - **Chess960 in Custom Position**:
