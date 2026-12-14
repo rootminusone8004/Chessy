@@ -18,7 +18,12 @@ object FenUtil {
         val blackQueenSideCastle: Boolean,
         val enPassantTarget: Square?,
         val halfMoveClock: Int,
-        val fullMoveNumber: Int
+        val fullMoveNumber: Int,
+        val whiteKingSideRookFile: Int = 7,
+        val whiteQueenSideRookFile: Int = 0,
+        val blackKingSideRookFile: Int = 7,
+        val blackQueenSideRookFile: Int = 0,
+        val isChess960: Boolean = false
     )
 
     fun parse(fen: String): FenState {
@@ -56,18 +61,69 @@ object FenUtil {
 
         val enPassant = if (enPassantStr != "-") Square.fromNotation(enPassantStr) else null
 
+        // Castling: K/Q/k/q (X-FEN: the outermost rook on that side of the king) or a rook's
+        // file letter (Shredder-FEN, uppercase for White), as used for Chess960
+        val rights = BooleanArray(4)
+        val rookFiles = intArrayOf(7, 0, 7, 0)
+        for (c in castling) {
+            val color = if (c.isUpperCase()) PieceColor.WHITE else PieceColor.BLACK
+            val rank = if (color == PieceColor.WHITE) 0 else 7
+            val kingFile = (0..7).firstOrNull {
+                grid[it][rank] == Piece(PieceType.KING, color)
+            }
+            val (kingSide, rookFile) = when (c.lowercaseChar()) {
+                'k' -> true to (kingFile?.let { outermostRook(grid, color, it, true) } ?: 7)
+                'q' -> false to (kingFile?.let { outermostRook(grid, color, it, false) } ?: 0)
+                in 'a'..'h' -> {
+                    val file = c.lowercaseChar() - 'a'
+                    (file > (kingFile ?: 4)) to file
+                }
+                else -> continue
+            }
+            val index = rightIndex(color, kingSide)
+            rights[index] = true
+            rookFiles[index] = rookFile
+        }
+        val isChess960 = (0..3).any { i ->
+            val rank = if (i < 2) 0 else 7
+            val color = if (i < 2) PieceColor.WHITE else PieceColor.BLACK
+            rights[i] && (rookFiles[i] != STANDARD_ROOK_FILES[i] ||
+                grid[4][rank] != Piece(PieceType.KING, color))
+        }
+
         return FenState(
             board = grid,
             activeColor = activeColor,
-            whiteKingSideCastle = castling.contains('K'),
-            whiteQueenSideCastle = castling.contains('Q'),
-            blackKingSideCastle = castling.contains('k'),
-            blackQueenSideCastle = castling.contains('q'),
+            whiteKingSideCastle = rights[0],
+            whiteQueenSideCastle = rights[1],
+            blackKingSideCastle = rights[2],
+            blackQueenSideCastle = rights[3],
             enPassantTarget = enPassant,
             halfMoveClock = halfMove,
-            fullMoveNumber = fullMove
+            fullMoveNumber = fullMove,
+            whiteKingSideRookFile = rookFiles[0],
+            whiteQueenSideRookFile = rookFiles[1],
+            blackKingSideRookFile = rookFiles[2],
+            blackQueenSideRookFile = rookFiles[3],
+            isChess960 = isChess960
         )
     }
+
+    /** Rook files of the four castling rights (white K, white Q, black K, black Q) in standard chess. */
+    private val STANDARD_ROOK_FILES = intArrayOf(7, 0, 7, 0)
+
+    private fun rightIndex(color: PieceColor, kingSide: Boolean) =
+        (if (color == PieceColor.WHITE) 0 else 2) + (if (kingSide) 0 else 1)
+
+    /** File of the outermost [color] rook on its back rank on the given side of [kingFile], or null. */
+    private fun outermostRook(grid: Array<Array<Piece?>>, color: PieceColor, kingFile: Int, kingSide: Boolean): Int? {
+        val rank = if (color == PieceColor.WHITE) 0 else 7
+        val files = if (kingSide) (7 downTo kingFile + 1) else (0 until kingFile)
+        return files.firstOrNull { grid[it][rank] == Piece(PieceType.ROOK, color) }
+    }
+
+    /** True if [fen] needs Chess960 castling rules (and UCI_Chess960 for engines). */
+    fun isChess960(fen: String): Boolean = runCatching { parse(fen).isChess960 }.getOrDefault(false)
 
     /**
      * Validates a user-supplied FEN for use as a game starting position.
@@ -128,6 +184,52 @@ object FenUtil {
         }
     }
 
+    /** Number of distinct Chess960 starting positions. */
+    const val CHESS960_POSITIONS = 960
+
+    /**
+     * Back rank of Chess960 starting position [index] (0..959, Scharnagl numbering: 518 is
+     * the standard RNBQKBNR), as uppercase piece letters from the a-file to the h-file.
+     * Bishops stand on opposite colors and the king stands between the two rooks.
+     */
+    fun chess960BackRank(index: Int): String {
+        require(index in 0 until CHESS960_POSITIONS) { "Chess960 index out of range: $index" }
+        val rank = CharArray(8) { ' ' }
+        var n = index
+        rank[2 * (n % 4) + 1] = 'B' // light-squared bishop: b, d, f or h
+        n /= 4
+        rank[2 * (n % 4)] = 'B' // dark-squared bishop: a, c, e or g
+        n /= 4
+        fun placeOnEmpty(nth: Int, piece: Char) {
+            val file = (0 until 8).filter { rank[it] == ' ' }[nth]
+            rank[file] = piece
+        }
+        placeOnEmpty(n % 6, 'Q')
+        n /= 6
+        // Knights: n (0..9) picks one of the ten pairs among the five empty squares
+        val (k1, k2) = KNIGHT_PAIRS[n]
+        val empty = (0 until 8).filter { rank[it] == ' ' }
+        rank[empty[k1]] = 'N'
+        rank[empty[k2]] = 'N'
+        // The three squares left take rook, king, rook in that order
+        "RKR".forEach { placeOnEmpty(0, it) }
+        return String(rank)
+    }
+
+    /**
+     * Chess960 starting position [index]: the back rank from [chess960BackRank] mirrored for
+     * Black, full pawn ranks, White to move, all four castling rights (X-FEN "KQkq").
+     */
+    fun chess960Fen(index: Int): String {
+        val white = chess960BackRank(index)
+        return sanitize("${white.lowercase()}/pppppppp/8/8/8/8/PPPPPPPP/$white w KQkq - 0 1")
+    }
+
+    private val KNIGHT_PAIRS = listOf(
+        0 to 1, 0 to 2, 0 to 3, 0 to 4, 1 to 2,
+        1 to 3, 1 to 4, 2 to 3, 2 to 4, 3 to 4
+    )
+
     data class CastlingAvailability(
         val whiteKingSide: Boolean,
         val whiteQueenSide: Boolean,
@@ -135,20 +237,36 @@ object FenUtil {
         val blackQueenSide: Boolean
     )
 
-    /** Which castling rights the piece placement allows (king and rook on their original squares). */
+    /**
+     * Which castling rights the piece placement allows: the king on its back rank with a rook
+     * of its color on that side of it. In standard chess that means the e-file king and the
+     * a/h-file rooks; in Chess960 the king and rooks may start on any back-rank files.
+     */
     fun castlingPossible(board: ChessBoard): CastlingAvailability {
-        fun isPiece(file: Int, rank: Int, type: PieceType, color: PieceColor): Boolean {
-            val p = board.getPiece(file, rank)
-            return p != null && p.type == type && p.color == color
-        }
-        val wKing = isPiece(4, 0, PieceType.KING, PieceColor.WHITE)
-        val bKing = isPiece(4, 7, PieceType.KING, PieceColor.BLACK)
+        fun possible(color: PieceColor, kingSide: Boolean) = castlingRook(board, color, kingSide) != null
         return CastlingAvailability(
-            whiteKingSide = wKing && isPiece(7, 0, PieceType.ROOK, PieceColor.WHITE),
-            whiteQueenSide = wKing && isPiece(0, 0, PieceType.ROOK, PieceColor.WHITE),
-            blackKingSide = bKing && isPiece(7, 7, PieceType.ROOK, PieceColor.BLACK),
-            blackQueenSide = bKing && isPiece(0, 7, PieceType.ROOK, PieceColor.BLACK)
+            whiteKingSide = possible(PieceColor.WHITE, true),
+            whiteQueenSide = possible(PieceColor.WHITE, false),
+            blackKingSide = possible(PieceColor.BLACK, true),
+            blackQueenSide = possible(PieceColor.BLACK, false)
         )
+    }
+
+    /**
+     * File of the rook [color] would castle with on the given side: the board's castling rook
+     * when that right is set and the rook is still there, otherwise the outermost rook on that
+     * side of the king. Null when the king isn't on its back rank or there is no such rook.
+     */
+    private fun castlingRook(board: ChessBoard, color: PieceColor, kingSide: Boolean): Int? {
+        val rank = if (color == PieceColor.WHITE) 0 else 7
+        val kingFile = (0..7).firstOrNull { board.getPiece(it, rank) == Piece(PieceType.KING, color) }
+            ?: return null
+        val file = board.castlingRookFile(color, kingSide)
+        val onCorrectSide = if (kingSide) file > kingFile else file < kingFile
+        if (board.canCastle(color, kingSide) && onCorrectSide &&
+            board.getPiece(file, rank) == Piece(PieceType.ROOK, color)
+        ) return file
+        return outermostRook(board.grid, color, kingFile, kingSide)
     }
 
     /**
@@ -162,11 +280,19 @@ object FenUtil {
             val p = board.getPiece(file, rank)
             return p != null && p.type == type && p.color == color
         }
-        val possible = castlingPossible(board)
-        board.whiteKingSideCastle = board.whiteKingSideCastle && possible.whiteKingSide
-        board.whiteQueenSideCastle = board.whiteQueenSideCastle && possible.whiteQueenSide
-        board.blackKingSideCastle = board.blackKingSideCastle && possible.blackKingSide
-        board.blackQueenSideCastle = board.blackQueenSideCastle && possible.blackQueenSide
+        // Keep each castling right only if its king and rook are in place, pointing it at that rook
+        val wK = castlingRook(board, PieceColor.WHITE, true)
+        val wQ = castlingRook(board, PieceColor.WHITE, false)
+        val bK = castlingRook(board, PieceColor.BLACK, true)
+        val bQ = castlingRook(board, PieceColor.BLACK, false)
+        board.whiteKingSideCastle = board.whiteKingSideCastle && wK != null
+        board.whiteQueenSideCastle = board.whiteQueenSideCastle && wQ != null
+        board.blackKingSideCastle = board.blackKingSideCastle && bK != null
+        board.blackQueenSideCastle = board.blackQueenSideCastle && bQ != null
+        wK?.let { board.whiteKingSideRookFile = it }
+        wQ?.let { board.whiteQueenSideRookFile = it }
+        bK?.let { board.blackKingSideRookFile = it }
+        bQ?.let { board.blackQueenSideRookFile = it }
 
         board.enPassantTarget?.let { ep ->
             // The pawn that just double-pushed belongs to the side not to move
@@ -191,6 +317,7 @@ object FenUtil {
         wQ: Boolean,
         bK: Boolean,
         bQ: Boolean,
+        rookFiles: IntArray = STANDARD_ROOK_FILES,
         enPassant: Square?,
         halfMoveClock: Int,
         fullMoveNumber: Int
@@ -222,11 +349,24 @@ object FenUtil {
         sb.append(if (activeColor == PieceColor.WHITE) " w " else " b ")
 
         // 3. Castling
+        // X-FEN: K/Q/k/q for the outermost rook on that side of the king (always so in
+        // standard chess), else the rook's file letter
         val castleSb = StringBuilder()
-        if (wK) castleSb.append('K')
-        if (wQ) castleSb.append('Q')
-        if (bK) castleSb.append('k')
-        if (bQ) castleSb.append('q')
+        listOf(wK, wQ, bK, bQ).forEachIndexed { i, enabled ->
+            if (!enabled) return@forEachIndexed
+            val color = if (i < 2) PieceColor.WHITE else PieceColor.BLACK
+            val kingSide = i % 2 == 0
+            val rank = if (color == PieceColor.WHITE) 0 else 7
+            val kingFile = (0..7).firstOrNull { board[it][rank] == Piece(PieceType.KING, color) }
+            val rookFile = rookFiles[i]
+            val outermost = kingFile?.let { outermostRook(board, color, it, kingSide) }
+            val c = if (outermost == null || outermost == rookFile) {
+                if (kingSide) 'K' else 'Q'
+            } else {
+                'A' + rookFile
+            }
+            castleSb.append(if (color == PieceColor.WHITE) c else c.lowercaseChar())
+        }
         if (castleSb.isEmpty()) castleSb.append('-')
         sb.append(castleSb.toString())
 

@@ -327,8 +327,13 @@ class ChessGameTest {
 
     @Test
     fun testFenSanitizeDropsImpossibleCastlingAndEnPassant() {
-        // White king not on e1, so no white castling; no pawn on e4 for the ep target
-        val sanitized = FenUtil.sanitize("r3k2r/8/8/8/8/8/8/R4K1R b KQkq e3 0 1")
-        assertEquals("r3k2r/8/8/8/8/8/8/R4K1R b kq - 0 1", sanitized)
+        // White king off its back rank, so no white castling; no pawn on e4 for the ep target
+        val sanitized = FenUtil.sanitize("r3k2r/8/8/8/8/8/5K2/R6R b KQkq e3 0 1")
+        assertEquals("r3k2r/8/8/8/8/8/5K2/R6R b kq - 0 1", sanitized)
+        // A king off the e-file between its rooks keeps its rights as Chess960 castling
+        assertEquals(
+            "r3k2r/8/8/8/8/8/8/R4K1R b KQkq - 0 1",
+            FenUtil.sanitize("r3k2r/8/8/8/8/8/8/R4K1R b KQkq - 0 1")
+        )
     }
 }

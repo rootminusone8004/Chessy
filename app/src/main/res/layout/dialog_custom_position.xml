@@ -31,7 +31,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Pick a piece below and tap squares to place it; tap it again to remove it. Tap a king, then a square, to move the king. Or paste a FEN."
+            android:text="Pick a piece below and tap squares to place it; tap it again to remove it. Tap a king, then a square, to move the king. 960 deals a random Chess960 setup. Or paste a FEN."
             android:textColor="@color/textSecondary"
             android:textSize="13sp" />
 
@@ -72,6 +72,8 @@
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:text="Clear"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
                 android:textSize="12sp" />
 
             <com.google.android.material.button.MaterialButton
@@ -83,6 +85,8 @@
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:text="Initial"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
                 android:textSize="12sp" />
 
             <com.google.android.material.button.MaterialButton
@@ -94,6 +98,21 @@
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:text="Current"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnChess960"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="960"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
                 android:textSize="12sp" />
 
             <com.google.android.material.button.MaterialButton
@@ -104,8 +123,30 @@
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:text="Flip"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
                 android:textSize="12sp" />
         </LinearLayout>
+
+        <!-- Mirror edits to the other side (turned on by the 960 button) -->
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchMirror"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Mirror for the other side"
+            android:textColor="@color/textPrimary"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:thumbTint="@color/primaryOrange"
+            app:trackTint="@color/customSurfaceElevated" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Each piece you place, remove or move also appears on the matching square for the other color"
+            android:textColor="@color/textSecondary"
+            android:textSize="12sp" />
 
         <!-- Side to move -->
         <TextView

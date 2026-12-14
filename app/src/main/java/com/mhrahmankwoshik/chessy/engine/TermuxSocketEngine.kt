@@ -1,6 +1,7 @@
 package com.mhrahmankwoshik.chessy.engine
 
 import android.util.Log
+import com.mhrahmankwoshik.chessy.game.FenUtil
 import com.mhrahmankwoshik.chessy.data.model.EngineConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -80,6 +81,7 @@ class TermuxSocketEngine : ChessEngine {
             // Initialize UCI
             writer.write("uci\n")
             writer.write("setoption name Skill Level value ${config.skillLevel}\n")
+            if (FenUtil.isChess960(fen)) writer.write("setoption name UCI_Chess960 value true\n")
             writer.write("position fen $fen\n")
             val searchMovesClause = if (!candidateMoves.isNullOrEmpty()) {
                 " searchmoves ${candidateMoves.joinToString(" ")}"

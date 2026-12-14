@@ -1,6 +1,7 @@
 package com.mhrahmankwoshik.chessy.engine
 
 import android.util.Log
+import com.mhrahmankwoshik.chessy.game.FenUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -201,6 +202,10 @@ class EvalEngine {
                 .toSet()
             if (multiPv > 1 && "multipv" in options) {
                 send("setoption name MultiPV value $multiPv")
+            }
+            // Chess960 castling is sent and received as the king moving onto its rook
+            if ("uci_chess960" in options && FenUtil.isChess960(fen)) {
+                send("setoption name UCI_Chess960 value true")
             }
             send("isready")
             readUntil("readyok")

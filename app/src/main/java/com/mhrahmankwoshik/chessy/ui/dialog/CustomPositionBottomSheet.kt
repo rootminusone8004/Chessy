@@ -24,6 +24,7 @@ import com.mhrahmankwoshik.chessy.databinding.DialogCustomPositionBinding
 import com.mhrahmankwoshik.chessy.game.ChessBoard
 import com.mhrahmankwoshik.chessy.game.FenUtil
 import com.mhrahmankwoshik.chessy.util.TermuxUtils
+import kotlin.random.Random
 
 /**
  * Lets the user build a position on a visual board editor (or paste a FEN) and start a
@@ -80,6 +81,10 @@ class CustomPositionBottomSheet(
         binding.btnClearBoard.setOnClickListener { loadIntoEditor(KINGS_ONLY_FEN) }
         binding.btnStartingFen.setOnClickListener { loadIntoEditor(FenUtil.STARTING_FEN) }
         binding.btnCurrentFen.setOnClickListener { loadIntoEditor(currentFen) }
+        binding.btnChess960.setOnClickListener {
+            loadIntoEditor(FenUtil.chess960Fen(Random.nextInt(FenUtil.CHESS960_POSITIONS)))
+            binding.switchMirror.isChecked = true
+        }
 
         binding.toggleSideToMove.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked || isSyncing) return@addOnButtonCheckedListener
@@ -154,6 +159,7 @@ class CustomPositionBottomSheet(
             val king = editBoard.getPiece(from) ?: return
             editBoard.setPiece(from, null)
             editBoard.setPiece(square, king)
+            if (isMirroring()) mirrorKingMove(from, square, king)
             editBoard.enPassantTarget = null
             commitBoardEdit()
             return
@@ -166,15 +172,39 @@ class CustomPositionBottomSheet(
         }
 
         val tool = selectedTool
-        if (tool == null || existing == tool) {
+        val placed = if (tool == null || existing == tool) {
             if (existing == null) return
-            editBoard.setPiece(square, null)
+            null
         } else {
             if (tool.type == PieceType.PAWN && (square.rank == 0 || square.rank == 7)) return
-            editBoard.setPiece(square, tool)
+            tool
+        }
+        editBoard.setPiece(square, placed)
+        if (isMirroring()) {
+            // Same edit for the other color on the mirrored square; kings there stay put
+            val mirror = mirrorOf(square)
+            if (editBoard.getPiece(mirror)?.type != PieceType.KING) {
+                editBoard.setPiece(mirror, placed?.let { Piece(it.type, it.color.opposite()) })
+            }
         }
         editBoard.enPassantTarget = null
         commitBoardEdit()
+    }
+
+    private fun isMirroring() = binding.switchMirror.isChecked
+
+    /** The square facing [square] from the other side of the board (same file, rank flipped). */
+    private fun mirrorOf(square: Square) = Square(square.file, 7 - square.rank)
+
+    /** After [king] moved [from] -> [to], moves the other king the same way if it stands mirrored to [from]. */
+    private fun mirrorKingMove(from: Square, to: Square, king: Piece) {
+        val otherKing = Piece(PieceType.KING, king.color.opposite())
+        val mirrorFrom = mirrorOf(from)
+        val mirrorTo = mirrorOf(to)
+        if (editBoard.getPiece(mirrorFrom) != otherKing) return
+        if (editBoard.getPiece(mirrorTo)?.type == PieceType.KING) return
+        editBoard.setPiece(mirrorFrom, null)
+        editBoard.setPiece(mirrorTo, otherKing)
     }
 
     private fun setPickedKing(square: Square?) {

@@ -2,7 +2,7 @@
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-800000.svg)
 &nbsp;&nbsp;
-![release: 1.6.1](https://img.shields.io/badge/release-1.6.1-blue.svg)
+![release: 1.7.0](https://img.shields.io/badge/release-1.7.0-blue.svg)
 
 <img src="fastlane/metadata/android/en-US/images/icon.png" alt="Chessy" width="50">
 
@@ -20,7 +20,7 @@ Chessy is a focused player-vs-engine chess app designed to be:
 
 With Chessy, you can:
 
-- 🧩 Start from any position using the visual board editor or a FEN.
+- 🧩 Start from any position using the visual board editor or a FEN, including random Chess960 setups with full Chess960 castling.
 - 🤖 Make a move on Stockfish's behalf, ask it for a different move, or let a second engine play for it.
 - 📊 Follow the game with a live evaluation bar beside the board.
 - 🏷️ See every move labelled Brilliant, Best, Inaccuracy, Blunder and more, as on chess.com.

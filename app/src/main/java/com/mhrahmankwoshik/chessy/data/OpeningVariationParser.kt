@@ -299,13 +299,13 @@ object OpeningVariationParser {
         // 3. Castling notation (O-O, 0-0, O-O-O, 0-0-0)
         val isKingSideCastle = clean.equals("O-O", ignoreCase = true) || clean == "0-0"
         if (isKingSideCastle) {
-            val castle = legalMoves.find { it.isCastling && it.to.file == 6 }
+            val castle = legalMoves.find { it.isCastling && it.to.file > it.from.file }
             if (castle != null) return castle
         }
 
         val isQueenSideCastle = clean.equals("O-O-O", ignoreCase = true) || clean == "0-0-0"
         if (isQueenSideCastle) {
-            val castle = legalMoves.find { it.isCastling && it.to.file == 2 }
+            val castle = legalMoves.find { it.isCastling && it.to.file < it.from.file }
             if (castle != null) return castle
         }
 

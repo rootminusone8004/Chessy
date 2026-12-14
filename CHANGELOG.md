@@ -2,6 +2,21 @@
 
 All notable changes to the **Chessy** project will be documented in this file.
 
+## [1.7.0] - 2026-12-14
+### Added
+- **Chess960 in Custom Position**:
+  - New **960** button: sets up one of the 960 Chess960 starting positions at random. Pawns fill both second ranks, and Black's back rank mirrors White's (bishops on opposite colors, king between the rooks).
+  - New **Mirror for the other side** switch (turned on by 960): each piece you place, remove or move also appears on the matching square for the other color.
+- **Chess960 castling**:
+  - Castle by tapping your king, then the rook to castle with (or dragging the king onto it). The king and rook end on g1/f1 (kingside) or c1/d1 (queenside), wherever they started, as in standard chess.
+  - Full Chess960 rules: the squares both pieces cross must be empty apart from themselves, and the king may not castle out of, through or into check.
+  - FEN castling rights can be written as `KQkq` or as rook file letters (e.g. `HAha`). Chessy writes a letter only when needed to tell two rooks apart.
+  - Stockfish, the evaluation bar and game review are told the game is Chess960 (`UCI_Chess960`), so castling moves are understood both ways.
+  - Tests compare the move generator with Stockfish's move counts on Chess960 positions (skipped where Stockfish isn't installed).
+
+### Changed
+- A FEN whose king stands off the e-file between its rooks now keeps its castling rights and castles by Chess960 rules, instead of losing them.
+
 ## [1.6.1] - 2026-12-12
 ### Fixed
 - **Move classification**:

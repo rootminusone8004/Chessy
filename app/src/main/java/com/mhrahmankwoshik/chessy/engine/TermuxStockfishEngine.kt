@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.mhrahmankwoshik.chessy.data.model.EngineConfig
+import com.mhrahmankwoshik.chessy.game.FenUtil
 import com.mhrahmankwoshik.chessy.util.TermuxUtils
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -155,6 +156,7 @@ class TermuxStockfishEngine(
         val bashCommand = buildString {
             append(resolutionScript)
             append("printf 'uci\\nsetoption name Skill Level value ${config.skillLevel}\\n")
+            if (FenUtil.isChess960(fen)) append("setoption name UCI_Chess960 value true\\n")
             append("position fen $fen\\n")
             append("go depth ${config.depth} movetime ${config.moveTimeMs}$searchMovesClause\\n' | ")
             append("\"\$ENG\"")

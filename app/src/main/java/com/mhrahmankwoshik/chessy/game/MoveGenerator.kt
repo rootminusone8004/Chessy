@@ -323,32 +323,39 @@ object MoveGenerator {
         }
 
         val rank = if (color == PieceColor.WHITE) 0 else 7
-        val canKingSide = if (color == PieceColor.WHITE) board.whiteKingSideCastle else board.blackKingSideCastle
-        val canQueenSide = if (color == PieceColor.WHITE) board.whiteQueenSideCastle else board.blackQueenSideCastle
+        if (from.rank != rank) return
 
-        if (from == Square(4, rank)) {
-            // Kingside (e1->g1 or e8->g8)
-            if (canKingSide &&
-                board.getPiece(5, rank) == null &&
-                board.getPiece(6, rank) == null &&
-                board.getPiece(7, rank)?.type == PieceType.ROOK &&
-                !isSquareAttacked(board, Square(5, rank), opponentColor) &&
-                !isSquareAttacked(board, Square(6, rank), opponentColor)
-            ) {
-                moves.add(Move(from = from, to = Square(6, rank), isCastling = true))
+        for (kingSide in booleanArrayOf(true, false)) {
+            if (!board.canCastle(color, kingSide)) continue
+            val rookFile = board.castlingRookFile(color, kingSide)
+            if (if (kingSide) rookFile <= from.file else rookFile >= from.file) continue
+            if (board.getPiece(rookFile, rank) != Piece(PieceType.ROOK, color)) continue
+
+            // King ends on g/c, rook on f/d. Every square either crosses, ends on included,
+            // must be empty apart from the king and the castling rook themselves.
+            val kingTo = if (kingSide) 6 else 2
+            val rookTo = if (kingSide) 5 else 3
+            val minFile = minOf(from.file, kingTo, rookFile, rookTo)
+            val maxFile = maxOf(from.file, kingTo, rookFile, rookTo)
+            val blocked = (minFile..maxFile).any { f ->
+                f != from.file && f != rookFile && board.getPiece(f, rank) != null
+            }
+            if (blocked) continue
+
+            // No square the king crosses or lands on may be attacked. They are checked with the
+            // king and rook lifted off, since the rook may be shielding a square it leaves.
+            val lifted = board.copy().apply {
+                setPiece(from, null)
+                setPiece(Square(rookFile, rank), null)
+            }
+            val kingPath = minOf(from.file, kingTo)..maxOf(from.file, kingTo)
+            if (kingPath.any { f -> f != from.file && isSquareAttacked(lifted, Square(f, rank), opponentColor) }) {
+                continue
             }
 
-            // Queenside (e1->c1 or e8->c8)
-            if (canQueenSide &&
-                board.getPiece(3, rank) == null &&
-                board.getPiece(2, rank) == null &&
-                board.getPiece(1, rank) == null &&
-                board.getPiece(0, rank)?.type == PieceType.ROOK &&
-                !isSquareAttacked(board, Square(3, rank), opponentColor) &&
-                !isSquareAttacked(board, Square(2, rank), opponentColor)
-            ) {
-                moves.add(Move(from = from, to = Square(2, rank), isCastling = true))
-            }
+            // Chess960 boards encode castling as the king moving onto its rook (UCI_Chess960)
+            val to = if (board.isChess960) Square(rookFile, rank) else Square(kingTo, rank)
+            moves.add(Move(from = from, to = to, isCastling = true))
         }
     }
 
@@ -399,7 +406,8 @@ object MoveGenerator {
         val piece = before.getPiece(move.from) ?: return move.uci
 
         if (move.isCastling) {
-            val res = if (move.to.file == 6) "O-O" else "O-O-O"
+            // Kingside whether encoded as e1g1 or as the king onto its h-side rook
+            val res = if (move.to.file > move.from.file) "O-O" else "O-O-O"
             return if (isKingInCheck(after, after.activeColor)) {
                 if (!hasAnyLegalMove(after)) "$res#" else "$res+"
             } else res
