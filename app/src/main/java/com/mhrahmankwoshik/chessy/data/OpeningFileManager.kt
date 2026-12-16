@@ -3,12 +3,16 @@ package com.mhrahmankwoshik.chessy.data
 import android.content.Context
 import android.net.Uri
 import com.mhrahmankwoshik.chessy.data.model.Opening
+import com.mhrahmankwoshik.chessy.data.model.PieceColor
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 object OpeningFileManager {
 
     private val pathsCache = ConcurrentHashMap<String, List<List<String>>>()
+
+    /** Each file's `# Shows from:` moves (UCI); empty when it has none. */
+    private val showsFromCache = ConcurrentHashMap<String, List<String>>()
 
     private fun getOpeningsDirectory(context: Context): File {
         val dir = File(context.filesDir, "openings")
@@ -37,7 +41,7 @@ object OpeningFileManager {
             }
         }
 
-        val defaultContent = generateDefaultContent(opening)
+        val defaultContent = withOpeningHeaders(opening, generateDefaultContent(opening))
         try {
             file.writeText(defaultContent)
         } catch (e: Exception) {
@@ -45,6 +49,19 @@ object OpeningFileManager {
         }
         return defaultContent
     }
+
+    /**
+     * [content] with `# Name:` and `# Side:` lines for [opening] at the top, so the file
+     * says what it is wherever it's copied or exported to. Other headers are kept.
+     */
+    fun withOpeningHeaders(opening: Opening, content: String): String =
+        OpeningVariationParser.withHeaders(
+            content,
+            mapOf(
+                OpeningVariationParser.NAME to opening.name,
+                OpeningVariationParser.SIDE to if (opening.targetColor == PieceColor.WHITE) "White" else "Black"
+            )
+        )
 
     /**
      * Generates default content where Line 1 is the base moves.
@@ -75,15 +92,30 @@ ${opening.movesSan}
     /**
      * Saves content to file, parses it, updates cache, and returns ParseResult.
      */
-    fun saveOpeningContent(context: Context, opening: Opening, content: String): ParseResult {
+    fun saveOpeningContent(context: Context, opening: Opening, fileContent: String): ParseResult {
+        val content = withOpeningHeaders(opening, fileContent)
         val file = getOpeningFile(context, opening.id)
         file.writeText(content)
 
         val parseResult = OpeningVariationParser.parseFileContent(content, opening)
         val validUciPaths = parseResult.paths.map { it.movesUci }
         pathsCache[opening.id] = if (validUciPaths.isNotEmpty()) validUciPaths else listOf(opening.movesUci)
+        showsFromCache[opening.id] = parseResult.showsFrom.orEmpty()
 
         return parseResult
+    }
+
+    /**
+     * The moves (UCI, from the start) after which the opening's name is shown: its file's
+     * `# Shows from:` line, or else the end of the opening's main moves. Null only when the
+     * opening has no moves at all.
+     */
+    fun loadShowsFrom(context: Context, opening: Opening): List<String>? {
+        val cached = showsFromCache[opening.id] ?: run {
+            loadVariationPaths(context, opening)
+            showsFromCache[opening.id].orEmpty()
+        }
+        return cached.ifEmpty { opening.movesUci }.ifEmpty { null }
     }
 
     /**
@@ -99,6 +131,7 @@ ${opening.movesSan}
 
         val finalPaths = if (validUciPaths.isNotEmpty()) validUciPaths else listOf(opening.movesUci)
         pathsCache[opening.id] = finalPaths
+        showsFromCache[opening.id] = parseResult.showsFrom.orEmpty()
         return finalPaths
     }
 
@@ -123,6 +156,7 @@ ${opening.movesSan}
      */
     fun deleteOpeningFile(context: Context, openingId: String) {
         pathsCache.remove(openingId)
+        showsFromCache.remove(openingId)
         val file = getOpeningFile(context, openingId)
         if (file.exists()) {
             file.delete()

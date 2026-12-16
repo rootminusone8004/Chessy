@@ -2,6 +2,27 @@
 
 All notable changes to the **Chessy** project will be documented in this file.
 
+## [1.9.0] - 2026-12-16
+### Added
+- **Import Folder** in My Gambits imports a whole folder of gambit `.txt` files at once, subfolders included.
+  - A list of every gambit found opens first, all ticked. Untick the ones you don't want, or use **Select All / Select None**. Gambits you already have are marked **(updates existing)**.
+  - Each file becomes one gambit, named by its `# Name:` line, or else after the file (`scotch_gambit.txt` → Scotch Gambit).
+  - The side comes from a `# Side: White/Black` line, or from "white" or "black" in the file or folder name. You're asked once for any that don't say.
+  - A file named like a gambit you already have updates it instead of adding a copy, so importing the same folder again brings it up to date.
+  - A progress bar shows while files are read and saved. Afterwards a summary lists what was added, updated and skipped, and why.
+- **File headers**: gambit files can start with `# Name:`, `# Side:` and `# Shows from:` lines. Exported files get the name and side written in. **Load File** in the editor fills in the name and side from them.
+- **Name shows from**: an opening's name is kept hidden until the game reaches a set position (by any move order), so it doesn't give the opening away early. Until then Stockfish's status shows "book move".
+  - By default the name shows once the gambit's main line has been played.
+  - To pick a different point, play to that move in the Opening Studio and tap **Name Shows From Here**, or write `# Shows from: 1. e4 e5 2. Nf3 Nc6 3. Bc4` (or just `# Shows from: 3. Bc4`) in the file.
+  - The Studio shows the opening's name once it's reached, and the editor shows where it starts.
+- The screen stays on while a game or the Opening Studio is open.
+
+### Fixed
+- Scrolling My Gambits with many gambits no longer lags or shows "Chessy isn't responding". The list used to read each gambit's file while scrolling.
+
+### Removed
+- The **+ Create Your First Gambit** button on the empty gambit list. **+ Create Gambit** above it does the same thing.
+
 ## [1.8.0] - 2026-12-15
 ### Added
 - **Scan Board** in Custom Position: reads a position from a photo of a laptop screen or a screenshot showing a lichess or chess.com board in its default theme.

@@ -156,6 +156,9 @@ class OpeningVariationEditorBottomSheet(
             if (_binding == null) return@launch
             val validPathsCount = parseResult.paths.size
             val totalMoves = parseResult.totalMovesCount
+            val namePoint = parseResult.showsFromSan?.let {
+                " Name shows from ${OpeningVariationParser.formatSanMoves(it)}."
+            } ?: ""
 
             if (parseResult.errors.isNotEmpty()) {
                 binding.tvValidationStatus.setTextColor(
@@ -167,12 +170,12 @@ class OpeningVariationEditorBottomSheet(
                 binding.tvValidationStatus.setTextColor(
                     ContextCompat.getColor(requireContext(), R.color.status_green)
                 )
-                binding.tvValidationStatus.text = "✓ $validPathsCount variation paths ($totalMoves total moves). Stockfish will play these branches!"
+                binding.tvValidationStatus.text = "✓ $validPathsCount variation paths ($totalMoves total moves). Stockfish will play these branches!$namePoint"
             } else if (validPathsCount == 1) {
                 binding.tvValidationStatus.setTextColor(
                     ContextCompat.getColor(requireContext(), R.color.lichess_last_move_light)
                 )
-                binding.tvValidationStatus.text = "✓ Base line valid ($totalMoves moves). Add indented lines below to branch variations."
+                binding.tvValidationStatus.text = "✓ Base line valid ($totalMoves moves). Add indented lines below to branch variations.$namePoint"
             } else {
                 binding.tvValidationStatus.setTextColor(
                     ContextCompat.getColor(requireContext(), R.color.status_amber)
@@ -187,7 +190,17 @@ class OpeningVariationEditorBottomSheet(
             val content = OpeningFileManager.readContentFromUri(requireContext(), uri)
             if (content.isNotBlank()) {
                 binding.etVariationFileContent.setText(content)
-                Toast.makeText(requireContext(), "Loaded file into editor", Toast.LENGTH_SHORT).show()
+                // The file may say its own name and side
+                val name = OpeningVariationParser.header(content, OpeningVariationParser.NAME)
+                name?.let { binding.etGambitName.setText(it) }
+                when (OpeningVariationParser.header(content, OpeningVariationParser.SIDE)?.lowercase()) {
+                    "white" -> binding.chipColorWhite.isChecked = true
+                    "black" -> binding.chipColorBlack.isChecked = true
+                }
+                Toast.makeText(
+                    requireContext(), if (name != null) "Loaded '$name' into editor" else "Loaded file into editor",
+                    Toast.LENGTH_SHORT
+                ).show()
             } else {
                 Toast.makeText(requireContext(), "Selected file was empty", Toast.LENGTH_SHORT).show()
             }

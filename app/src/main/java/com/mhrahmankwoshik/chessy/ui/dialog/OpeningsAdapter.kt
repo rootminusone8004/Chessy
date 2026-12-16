@@ -4,7 +4,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
-import com.mhrahmankwoshik.chessy.data.OpeningFileManager
 import com.mhrahmankwoshik.chessy.data.model.Opening
 import com.mhrahmankwoshik.chessy.data.model.PieceColor
 import com.mhrahmankwoshik.chessy.databinding.ItemOpeningBinding
@@ -28,6 +27,9 @@ class OpeningsAdapter(
     private val selectedIds = initialSelectedIds.toMutableSet()
     private var currentFilter = FilterMode.ALL
     private var displayedOpenings: List<Opening> = emptyList()
+
+    /** Ids of openings with their own variations, worked out off the main thread. */
+    private var customIds: Set<String> = emptySet()
 
     init {
         applyFilter(FilterMode.ALL)
@@ -64,6 +66,12 @@ class OpeningsAdapter(
         onSelectionChanged(selectedIds.toSet())
     }
 
+    fun setCustomIds(ids: Set<String>) {
+        if (ids == customIds) return
+        customIds = ids
+        notifyDataSetChanged()
+    }
+
     fun getSelectedIds(): Set<String> = selectedIds.toSet()
 
     fun getDisplayedCount(): Int = displayedOpenings.size
@@ -97,9 +105,7 @@ class OpeningsAdapter(
                 binding.tvOpeningEco.visibility = View.GONE
             }
 
-            val context = binding.root.context
-            val hasCustom = OpeningFileManager.hasCustomPaths(context, opening)
-            val customBadge = if (hasCustom) " • Variations Active" else ""
+            val customBadge = if (opening.id in customIds) " • Variations Active" else ""
             val sideLabel = if (opening.targetColor == PieceColor.WHITE) "Stockfish is White" else "Stockfish is Black"
             binding.tvOpeningBadge.text = "$sideLabel$customBadge"
 

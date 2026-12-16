@@ -206,10 +206,10 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             _currentOpening.value = null
         } else if (initialOpening != null) {
             chessGame.resetGame(playerColor, initialOpening.movesUci)
-            _currentOpening.value = initialOpening
+            _currentOpening.value = namedYet(initialOpening)
         } else {
             chessGame.resetGame(playerColor)
-            _currentOpening.value = lockedOpening
+            _currentOpening.value = lockedOpening?.let(::namedYet)
         }
 
         // Default to Stockfish's point of view: Stockfish at bottom
@@ -220,6 +220,19 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         if (chessGame.isEngineTurn()) {
             triggerEngineMove()
         }
+    }
+
+    /**
+     * [opening], if its name may be shown yet: not before the game reaches its file's
+     * `# Shows from:` point, so the name doesn't give the opening away early.
+     */
+    private fun namedYet(opening: Opening): Opening? =
+        opening.takeIf { OpeningDatabase.isNamedYet(it, chessGame.getMoveHistoryUci(), getApplication()) }
+
+    /** The opening to name now: the one Stockfish is set to play, else the one detected. */
+    private fun openingToShow(): Opening? {
+        val locked = lockedOpening ?: return detectCurrentOpening()
+        return namedYet(locked)
     }
 
     /** Opening detection only makes sense for games that started from the standard position. */
@@ -300,7 +313,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             _currentOpening.value = withContext(Dispatchers.Default) {
-                detectCurrentOpening()
+                openingToShow()
             }
         }
         updateGameState()
@@ -319,7 +332,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             SoundPlayer.playMove()
         }
 
-        _currentOpening.value = lockedOpening ?: detectCurrentOpening()
+        _currentOpening.value = openingToShow()
         updateGameState()
 
         if (chessGame.status == GameStatus.ACTIVE && chessGame.isEngineTurn()) {
@@ -365,8 +378,10 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                         } else {
                             SoundPlayer.playMove()
                         }
-                        _engineStatusText.value = "Stockfish (${opening.name})"
-                        _currentOpening.value = opening
+                        // Named only from the file's "# Shows from:" point on
+                        val named = namedYet(opening)
+                        _engineStatusText.value = if (named != null) "Stockfish (${named.name})" else "Stockfish (book move)"
+                        _currentOpening.value = named
                         _isLastMoveBookMove.value = true
                         updateGameState()
                         return@launch

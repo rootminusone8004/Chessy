@@ -15,7 +15,17 @@ data class VariationPath(
 data class ParseResult(
     val paths: List<VariationPath>,
     val errors: List<String>,
-    val totalMovesCount: Int
+    val totalMovesCount: Int,
+    /**
+     * Moves (UCI, from the start) after which the opening's name is shown, from a
+     * `# Shows from:` line; null when the file has none (the name shows from the first move
+     * that agrees with the file).
+     */
+    val showsFrom: List<String>? = null,
+    /** The `# Shows from:` moves in SAN, as resolved. */
+    val showsFromSan: List<String>? = null,
+    /** The opening's name, from a `# Name:` line. */
+    val name: String? = null
 )
 
 object OpeningVariationParser {
@@ -65,9 +75,13 @@ object OpeningVariationParser {
         val errors = mutableListOf<String>()
         val stack = mutableListOf<TreeNode>()
 
+        var showsFromLine: Pair<Int, String>? = null
+
         for ((index, rawLine) in lines.withIndex()) {
             val lineNumber = index + 1
             val trimmed = rawLine.trim()
+
+            SHOWS_FROM.find(trimmed)?.let { showsFromLine = lineNumber to it.groupValues[1].trim() }
 
             // Skip empty or comment lines
             if (trimmed.isEmpty() || trimmed.startsWith("#") || trimmed.startsWith("//")) {
@@ -193,9 +207,100 @@ object OpeningVariationParser {
             )
         }
 
+        var showsFrom: Pair<List<String>, List<String>>? = null
+        showsFromLine?.let { (lineNumber, text) ->
+            showsFrom = resolveShowsFrom(text, paths)
+            if (showsFrom == null) {
+                errors.add(
+                    "Line $lineNumber: 'Shows from' needs the moves from the start (e.g. 1. e4 e5 2. Nf3 Nc6 " +
+                        "3. Bc4), or one numbered move of a line in this file (e.g. 3. Bc4)"
+                )
+            }
+        }
+
         val totalMoves = paths.sumOf { it.movesUci.size }
-        return ParseResult(paths = paths, errors = errors, totalMovesCount = totalMoves)
+        return ParseResult(
+            paths = paths, errors = errors, totalMovesCount = totalMoves,
+            showsFrom = showsFrom?.first, showsFromSan = showsFrom?.second,
+            name = header(content, NAME)
+        )
     }
+
+    /**
+     * `# Shows from: 1. e4 e5 2. Nf3 Nc6 3. Bc4`: the opening's name is shown once a game
+     * reaches the position after these moves (in any move order).
+     */
+    private val SHOWS_FROM = Regex("""^(?:#|//)\s*shows\s+from\s*:\s*(.*)$""", RegexOption.IGNORE_CASE)
+
+    /** Header lines that say something about the whole file, kept when the file is rewritten. */
+    private val HEADER = Regex("""^(?:#|//)\s*(name|side|shows\s+from)\s*:\s*(.*)$""", RegexOption.IGNORE_CASE)
+
+    /** Header keys, in the order they're written at the top of a file. */
+    const val NAME = "Name"
+    const val SIDE = "Side"
+    const val SHOWS_FROM_KEY = "Shows from"
+    private val HEADER_ORDER = listOf(NAME, SIDE, SHOWS_FROM_KEY)
+
+    private fun headerKey(raw: String) = HEADER_ORDER.first { it.equals(raw.replace(Regex("\\s+"), " "), ignoreCase = true) }
+
+    /** The value of the file's `# [key]:` header line, if it has one. */
+    fun header(content: String, key: String): String? =
+        content.lineSequence().mapNotNull { HEADER.find(it.trim()) }
+            .firstOrNull { headerKey(it.groupValues[1]) == key }
+            ?.groupValues?.get(2)?.trim()?.takeIf { it.isNotEmpty() }
+
+    /**
+     * [content] with its header lines set: each of [headers] replaces that key's line (a null
+     * value removes it), other headers are kept, and all of them go at the top in the order
+     * Name, Side, Shows from. The moves and other comments are left as they are.
+     */
+    fun withHeaders(content: String, headers: Map<String, String?>): String {
+        val values = linkedMapOf<String, String>()
+        val body = mutableListOf<String>()
+        for (line in content.lines()) {
+            val match = HEADER.find(line.trim())
+            if (match == null) {
+                body += line
+            } else {
+                values.putIfAbsent(headerKey(match.groupValues[1]), match.groupValues[2].trim())
+            }
+        }
+        for ((key, value) in headers) {
+            if (value.isNullOrBlank()) values.remove(key) else values[key] = value.trim()
+        }
+        val top = HEADER_ORDER.mapNotNull { key -> values[key]?.let { "# $key: $it" } }
+        val rest = body.dropWhile { it.isBlank() }.joinToString("\n").trimEnd()
+        return (top + listOfNotNull(rest.ifEmpty { null })).joinToString("\n")
+    }
+
+    /**
+     * The moves (UCI and SAN) a `# Shows from:` line names: legal moves from the start, or
+     * a single numbered move ("3. Bc4", "3... Bc5") found at that point of one of [paths].
+     */
+    private fun resolveShowsFrom(text: String, paths: List<VariationPath>): Pair<List<String>, List<String>>? {
+        val tokens = tokenizeMoveLine(text)
+        if (tokens.isEmpty()) return null
+        val fromStart = parseMoveTokens(ChessBoard(), tokens, 0)
+        if (fromStart.errors.isEmpty()) return fromStart.uciMoves to fromStart.sanMoves
+
+        val single = Regex("""^(\d+)\s*(\.\.\.|\.)\s*(\S+)$""").find(text.trim()) ?: return null
+        val number = single.groupValues[1].toInt()
+        if (number < 1) return null
+        val ply = (number - 1) * 2 + if (single.groupValues[2] == "...") 1 else 0
+        val move = tokenizeMoveLine(single.groupValues[3]).singleOrNull() ?: return null
+        fun bare(san: String) = san.replace("+", "").replace("#", "").replace("0-0", "O-O")
+        // The base line first, then the others
+        for (path in paths.sortedByDescending { it.isBaseLine }) {
+            if (path.movesSan.size > ply && bare(path.movesSan[ply]).equals(bare(move), ignoreCase = true)) {
+                return path.movesUci.take(ply + 1) to path.movesSan.take(ply + 1)
+            }
+        }
+        return null
+    }
+
+    /** The file's header lines ([HEADER]), to keep when its moves are rewritten. */
+    fun headerLines(content: String): List<String> =
+        content.lines().map { it.trim() }.filter { HEADER.containsMatchIn(it) }
 
     /**
      * Splits a line of moves into clean move tokens, removing move numbers and comments.
@@ -491,7 +596,10 @@ object OpeningVariationParser {
             } + listOf(cleanLine)
         }
 
-        return serializeMoveTree(paths)
+        // Keep "# Side:" and "# Shows from:" lines at the top
+        val header = headerLines(existingContent)
+        val body = serializeMoveTree(paths)
+        return if (header.isEmpty()) body else (header + body).joinToString("\n")
     }
 }
 

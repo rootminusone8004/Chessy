@@ -79,6 +79,21 @@
             app:iconSize="16dp"
             app:iconTint="@color/white" />
 
+        <!-- Adds every gambit file in a folder at once -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnImportFolder"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginStart="6dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="Import Folder"
+            android:textColor="@color/primaryOrangeLight"
+            android:textSize="12sp"
+            app:cornerRadius="10dp"
+            app:strokeColor="@color/primaryOrangeLight" />
+
         <HorizontalScrollView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -122,6 +137,34 @@
 
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
+    </LinearLayout>
+
+    <!-- Shown while a folder is imported -->
+    <LinearLayout
+        android:id="@+id/layoutImportProgress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progressImport"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:indeterminate="true"
+            app:indicatorColor="@color/primaryOrange"
+            app:trackColor="@color/customSurfaceElevated"
+            app:trackCornerRadius="2dp" />
+
+        <TextView
+            android:id="@+id/tvImportProgress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Reading the folder…"
+            android:textColor="@color/textSecondary"
+            android:textSize="12sp" />
     </LinearLayout>
 
     <!-- Selection Controls -->
@@ -211,22 +254,11 @@
                 android:textSize="12sp" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnCreateFirstGambit"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:layout_marginTop="16dp"
-                android:backgroundTint="@color/primaryOrange"
-                android:text="+ Create Your First Gambit"
-                android:textColor="@color/white"
-                android:textSize="12sp"
-                app:cornerRadius="10dp" />
-
-            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAddSampleGambit"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="16dp"
                 android:text="Load Scotch Gambit Example"
                 android:textColor="@color/primaryOrangeLight"
                 android:textSize="11sp"

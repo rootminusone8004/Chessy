@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -54,6 +55,10 @@ class TrainingActivity : AppCompatActivity() {
     private var autoPlayJob: Job? = null
     private var pendingPromotion: Pair<Square, Square>? = null
 
+    /** The file's `# Shows from:` moves, and the position they lead to; null when none. */
+    private var namePoint: List<String>? = null
+    private var namePointKey: String? = null
+
     private var pendingExportContent: String? = null
     private val exportFileLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain")
@@ -86,6 +91,8 @@ class TrainingActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityTrainingBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // Don't let the screen dim or lock while the board is open.
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         setupRecyclerView()
         setupBoardListeners()
@@ -167,6 +174,10 @@ class TrainingActivity : AppCompatActivity() {
             saveCurrentLine()
         }
 
+        binding.btnNameFromHere.setOnClickListener {
+            setNamePointHere()
+        }
+
         updateAutoPlayButtonState()
     }
 
@@ -192,6 +203,8 @@ class TrainingActivity : AppCompatActivity() {
         positionIndex = PositionIndex.fromUciPaths(knownUciPaths)
         val lineCount = if (paths.size == 1 && paths[0].isEmpty()) 0 else paths.size
         binding.tvTrainingSubtitle.text = "$colorName • $lineCount variation line(s)"
+        namePoint = OpeningFileManager.loadShowsFrom(this, opening)
+        namePointKey = namePoint?.let { OpeningDatabase.positionAfter(it) }
 
         // Default board orientation to opening side (targetColor at bottom)
         binding.chessBoardView.isFlipped = (opening.targetColor == PieceColor.BLACK)
@@ -279,6 +292,7 @@ class TrainingActivity : AppCompatActivity() {
         val moveNumber = (currentPly / 2) + 1
 
         binding.tvMoveCount.text = "Move $moveNumber (${currentPly} ply)"
+        updateNamePoint()
 
         // Check matching variations in file
         val matchingPaths = knownUciPaths.filter { path ->
@@ -355,6 +369,68 @@ class TrainingActivity : AppCompatActivity() {
             binding.tvStatusBadge.text = "NEW LINE"
             binding.tvStatusBadge.backgroundTintList = ContextCompat.getColorStateList(this, R.color.primaryOrangeDark)
             binding.tvStatusDescription.text = "Recording new line: play moves on the board, then tap Save Line."
+        }
+    }
+
+    /**
+     * Shows the opening's name once this line has passed through the file's "Shows from"
+     * position (as a game would), and offers to make the current position that point.
+     */
+    private fun updateNamePoint() {
+        val opening = currentOpening ?: return
+        val historyUci = chessGame.getMoveHistoryUci()
+        val here = PositionIndex.positionKey(chessGame.board)
+        val key = namePointKey
+        val reached = OpeningDatabase.isNamedYet(opening, historyUci, this)
+        binding.tvOpeningNameShown.text = when {
+            reached -> "♟ ${opening.name}"
+            else -> "Name shows from ${namePoint?.let(::sanOf).orEmpty()}"
+        }
+        binding.tvOpeningNameShown.setTextColor(
+            ContextCompat.getColor(this, if (reached) R.color.primaryOrangeLight else R.color.textSecondary)
+        )
+        binding.btnNameFromHere.visibility =
+            if (historyUci.isNotEmpty() && here != key) View.VISIBLE else View.GONE
+    }
+
+    /** [movesUci] from the start, written out as numbered SAN. */
+    private fun sanOf(movesUci: List<String>): String {
+        val board = com.mhrahmankwoshik.chessy.game.ChessBoard()
+        val san = mutableListOf<String>()
+        for (uci in movesUci) {
+            val move = MoveGenerator.generateLegalMoves(board).find { it.uci == uci } ?: break
+            san += move.san
+            board.applyMove(move)
+        }
+        return OpeningVariationParser.formatSanMoves(san)
+    }
+
+    /** Writes the moves played so far into the file as the point the opening's name shows from. */
+    private fun setNamePointHere() {
+        val opening = currentOpening ?: return
+        val moves = sanOf(chessGame.getMoveHistoryUci())
+        if (moves.isEmpty()) return
+        val write = {
+            val content = OpeningFileManager.getOrInitializeOpeningContent(this, opening)
+            val updated = OpeningVariationParser.withHeaders(
+                content, mapOf(OpeningVariationParser.SHOWS_FROM_KEY to moves)
+            )
+            OpeningDatabase.saveOpening(this, opening, updated)
+            namePoint = OpeningFileManager.loadShowsFrom(this, opening)
+            namePointKey = namePoint?.let { OpeningDatabase.positionAfter(it) }
+            updateNamePoint()
+            Toast.makeText(this, "${opening.name} now shows from $moves", Toast.LENGTH_SHORT).show()
+        }
+        val current = namePoint
+        if (current == null) {
+            write()
+        } else {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Move the name point?")
+                .setMessage("${opening.name} shows from ${sanOf(current)}.\n\nShow it from $moves instead?")
+                .setPositiveButton("Move Here") { _, _ -> write() }
+                .setNegativeButton("Cancel", null)
+                .show()
         }
     }
 

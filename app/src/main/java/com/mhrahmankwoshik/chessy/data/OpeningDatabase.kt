@@ -3,6 +3,8 @@ package com.mhrahmankwoshik.chessy.data
 import android.content.Context
 import com.mhrahmankwoshik.chessy.data.model.Opening
 import com.mhrahmankwoshik.chessy.data.model.PieceColor
+import com.mhrahmankwoshik.chessy.game.ChessBoard
+import com.mhrahmankwoshik.chessy.game.MoveGenerator
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -259,21 +261,31 @@ object OpeningDatabase {
     /**
      * Detects the opening being played by matching the move history against every recorded
      * line of each opening file (not just its base line), so alternative move orders written
-     * by GambitStudio (e.g. transpositions) are recognised too.
+     * by GambitStudio (e.g. transpositions) are recognised too. An opening whose file has a
+     * `# Shows from:` line is only named once the game has reached that position.
      */
     fun detectOpening(currentHistoryUci: List<String>, context: Context? = null): Opening? =
-        detectOpening(currentHistoryUci, getOpenings(context)) { opening ->
-            if (context != null) {
-                OpeningFileManager.loadVariationPaths(context, opening)
-            } else {
-                listOf(opening.movesUci)
-            }
-        }
+        detectOpening(
+            currentHistoryUci, getOpenings(context),
+            pathsFor = { opening ->
+                if (context != null) {
+                    OpeningFileManager.loadVariationPaths(context, opening)
+                } else {
+                    listOf(opening.movesUci)
+                }
+            },
+            showsFromFor = { opening -> context?.let { OpeningFileManager.loadShowsFrom(it, opening) } }
+        )
 
-    /** Picks the opening with the longest line agreeing with [currentHistoryUci]. */
+    /**
+     * Picks the opening with the longest line agreeing with [currentHistoryUci]. An opening
+     * with a [showsFromFor] point counts only once the game has reached the position after
+     * it, by any move order; from then on it counts as agreeing at least that far.
+     */
     fun detectOpening(
         currentHistoryUci: List<String>,
         openings: List<Opening>,
+        showsFromFor: (Opening) -> List<String>? = { null },
         pathsFor: (Opening) -> List<List<String>>
     ): Opening? {
         if (currentHistoryUci.isEmpty()) return null
@@ -283,13 +295,53 @@ object OpeningDatabase {
             return if (len > 0 && path.take(len) == currentHistoryUci.take(len)) len else 0
         }
 
+        // The positions the game passed through, by key, with the ply each was first reached at
+        val reached: Map<String, Int> by lazy { positionsReached(currentHistoryUci) }
+
         return openings
-            .map { opening ->
+            .mapNotNull { opening ->
                 val lines = (pathsFor(opening) + listOf(opening.movesUci)).distinct()
-                opening to (lines.maxOfOrNull { matchLength(it) } ?: 0)
+                val agreeing = lines.maxOfOrNull { matchLength(it) } ?: 0
+                val showsFrom = showsFromFor(opening)
+                if (showsFrom == null) return@mapNotNull opening to agreeing
+                val key = positionAfter(showsFrom) ?: return@mapNotNull opening to agreeing
+                val at = reached[key] ?: return@mapNotNull null
+                opening to maxOf(agreeing, at)
             }
             .filter { (_, score) -> score > 0 }
             .maxByOrNull { (_, score) -> score }
             ?.first
+    }
+
+    /**
+     * Whether [opening]'s name may be shown after [historyUci]: always, unless its file has a
+     * `# Shows from:` point the game hasn't reached yet.
+     */
+    fun isNamedYet(opening: Opening, historyUci: List<String>, context: Context): Boolean {
+        val showsFrom = OpeningFileManager.loadShowsFrom(context, opening) ?: return true
+        val key = positionAfter(showsFrom) ?: return true
+        return key in positionsReached(historyUci)
+    }
+
+    /** Key of the position after [movesUci] from the start, or null if they aren't legal. */
+    fun positionAfter(movesUci: List<String>): String? {
+        val board = ChessBoard()
+        for (uci in movesUci) {
+            val move = MoveGenerator.generateLegalMoves(board).find { it.uci == uci } ?: return null
+            board.applyMove(move)
+        }
+        return PositionIndex.positionKey(board)
+    }
+
+    /** Each position [historyUci] passes through, by key, with the ply it was first reached at. */
+    private fun positionsReached(historyUci: List<String>): Map<String, Int> {
+        val reached = HashMap<String, Int>()
+        val board = ChessBoard()
+        for ((index, uci) in historyUci.withIndex()) {
+            val move = MoveGenerator.generateLegalMoves(board).find { it.uci == uci } ?: break
+            board.applyMove(move)
+            reached.putIfAbsent(PositionIndex.positionKey(board), index + 1)
+        }
+        return reached
     }
 }

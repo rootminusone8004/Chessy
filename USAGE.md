@@ -62,6 +62,8 @@ If Chessy does not auto-detect Stockfish or you have a custom Stockfish location
    - **Resign**: Forfeits the game.
    - **Share / Copy**: Copies PGN or FEN to clipboard.
 
+The screen stays on while a game is open, so the phone won't dim or lock mid-game. It sleeps normally once you leave Chessy.
+
 ### Custom positions and Chess960
 
 Open **Custom Position** to build a position on the board editor or paste a FEN.
@@ -174,6 +176,43 @@ To branch, tap **Undo** to step back to the move where you want to branch (the s
 
 The Studio remembers every board position in the opening file. If you reach a recorded position through a different move order (for example `1. Nf3 Nc6 2. e4 e5` instead of `1. e4 e5 2. Nf3 Nc6`), training continues from the recorded moves, and **Save Line** saves your move order together with every recorded continuation from that position.
 
+### When the opening's name shows
+
+An opening's name stays hidden until the game reaches a set position, so it doesn't give the opening away early. It counts however you got there, move order included. Until then, Stockfish's status shows "book move".
+
+- By default the name shows once the opening's main line has been played.
+- To change it, play to the move you want in the Studio and tap **Name Shows From Here**. The line under the board shows where the name starts, and **♟ name** once you've reached it.
+- Or write it in the file, as moves from the start or as one numbered move of a line in the file:
+
+```
+# Shows from: 1. e4 e5 2. Nf3 Nc6 3. Bc4
+# Shows from: 3. Bc4
+```
+
+### File headers
+
+A gambit file can start with these lines. Chessy keeps them at the top whenever it rewrites the file, and writes the name and side into files it exports.
+
+```
+# Name: Scotch Gambit
+# Side: White
+# Shows from: 4. Bc4
+1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4
+```
+
+**Load File** in the gambit editor fills in the name and side from them.
+
+### Importing a folder
+
+In **My Gambits**, tap **Import Folder** and choose a folder. Every `.txt` file in it, and in its subfolders, is read.
+
+1. A list of the gambits found opens, all ticked. Untick any you don't want, or use **Select All / Select None**, then tap **Import**. Gambits you already have are marked **(updates existing)**.
+2. Each file becomes one gambit, named by its `# Name:` line, or else after the file (`scotch_gambit.txt` becomes Scotch Gambit).
+3. The side comes from a `# Side:` line, or from "white" or "black" in the file or folder name (for example `black/budapest.txt`). If some files don't say, you're asked once which side they're for.
+4. A summary shows what was added, updated and skipped, and why.
+
+A file named like a gambit you already have updates that gambit instead of adding a copy, so you can re-import the same folder after editing it.
+
 ### Moving files from GambitStudio
 
-Files from the old GambitStudio app don't move over automatically. In GambitStudio, export each opening as a `.txt` file; then in Chessy open **My Gambits** → **+ Create Gambit** → **Load File** and pick it.
+Files from the old GambitStudio app don't move over automatically. In GambitStudio, export your openings as `.txt` files into one folder, then in Chessy open **My Gambits** → **Import Folder** and pick that folder. To add just one, use **+ Create Gambit** → **Load File**.
