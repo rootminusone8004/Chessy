@@ -74,6 +74,46 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean("is_opening_book_enabled", true)
         set(value) = prefs.edit().putBoolean("is_opening_book_enabled", value).apply()
 
+    /** A game in progress, kept so it survives the app being closed or killed. */
+    data class SavedGame(
+        val playerColor: PieceColor,
+        /** FEN it started from, or null for the standard starting position. */
+        val startFen: String?,
+        val movesUci: List<String>,
+        val lockedOpeningId: String?,
+        val isBoardFlipped: Boolean
+    )
+
+    var savedGame: SavedGame?
+        get() {
+            if (!prefs.getBoolean("saved_game", false)) return null
+            val color = runCatching {
+                PieceColor.valueOf(prefs.getString("saved_game_player_color", null) ?: return null)
+            }.getOrNull() ?: return null
+            return SavedGame(
+                playerColor = color,
+                startFen = prefs.getString("saved_game_start_fen", null),
+                movesUci = prefs.getString("saved_game_moves", "").orEmpty().split(' ').filter { it.isNotBlank() },
+                lockedOpeningId = prefs.getString("saved_game_locked_opening", null),
+                isBoardFlipped = prefs.getBoolean("saved_game_flipped", false)
+            )
+        }
+        set(value) {
+            val edit = prefs.edit()
+            if (value == null) {
+                edit.remove("saved_game").remove("saved_game_player_color").remove("saved_game_start_fen")
+                    .remove("saved_game_moves").remove("saved_game_locked_opening").remove("saved_game_flipped")
+            } else {
+                edit.putBoolean("saved_game", true)
+                    .putString("saved_game_player_color", value.playerColor.name)
+                    .putString("saved_game_start_fen", value.startFen)
+                    .putString("saved_game_moves", value.movesUci.joinToString(" "))
+                    .putString("saved_game_locked_opening", value.lockedOpeningId)
+                    .putBoolean("saved_game_flipped", value.isBoardFlipped)
+            }
+            edit.apply()
+        }
+
     fun getEngineConfig(): EngineConfig {
         return EngineConfig(
             mode = engineMode,

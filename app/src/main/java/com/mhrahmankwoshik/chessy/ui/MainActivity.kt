@@ -26,6 +26,7 @@ import com.mhrahmankwoshik.chessy.data.model.Opening
 import com.mhrahmankwoshik.chessy.ui.dialog.OpeningsBottomSheet
 import com.mhrahmankwoshik.chessy.ui.dialog.PawnPromotionDialog
 import com.mhrahmankwoshik.chessy.ui.dialog.TermuxSetupBottomSheet
+import com.mhrahmankwoshik.chessy.util.PreferencesManager
 import com.mhrahmankwoshik.chessy.util.TermuxUtils
 import com.mhrahmankwoshik.chessy.viewmodel.ChessViewModel
 
@@ -59,6 +60,31 @@ class MainActivity : AppCompatActivity() {
         setupButtons()
         setupPrerequisiteOverlay()
         observeViewModel()
+        // A saved instance state means Android closed the app in the background and is
+        // bringing it back: the game carries on by itself. A fresh start asks first.
+        viewModel.onScreenOpened(restoredBySystem = savedInstanceState != null)
+    }
+
+    private var activeSavedGameDialog: androidx.appcompat.app.AlertDialog? = null
+
+    /** Asks whether to go on with the game left unfinished when the app was closed. */
+    private fun showSavedGameOffer(saved: PreferencesManager.SavedGame) {
+        if (activeSavedGameDialog?.isShowing == true) return
+        val side = if (saved.playerColor == PieceColor.WHITE) "White" else "Black"
+        val plies = saved.movesUci.size
+        val progress = when (plies) {
+            0 -> "No moves were played yet"
+            1 -> "1 move was played"
+            else -> "$plies moves were played"
+        }
+        val from = if (saved.startFen != null) " from a custom position" else ""
+        activeSavedGameDialog = MaterialAlertDialogBuilder(this)
+            .setTitle("Continue your last game?")
+            .setMessage("You were playing $side$from. $progress.\n\nContinue from where you left off, or start a new game?")
+            .setCancelable(false)
+            .setPositiveButton("Continue") { _, _ -> viewModel.continueSavedGame() }
+            .setNegativeButton("New Game") { _, _ -> viewModel.discardSavedGame() }
+            .show()
     }
 
     override fun onResume() {
@@ -321,6 +347,10 @@ class MainActivity : AppCompatActivity() {
 
         viewModel.gameStatus.observe(this) { status ->
             updateGameStatusUi(status)
+        }
+
+        viewModel.savedGameOffer.observe(this) { saved ->
+            if (saved != null) showSavedGameOffer(saved)
         }
 
         viewModel.engineCheckStatus.observe(this) { checkStatus ->
@@ -644,5 +674,7 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
         activeGameOverDialog?.dismiss()
         activeGameOverDialog = null
+        activeSavedGameDialog?.dismiss()
+        activeSavedGameDialog = null
     }
 }

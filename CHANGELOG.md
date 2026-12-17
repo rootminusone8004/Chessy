@@ -2,6 +2,13 @@
 
 All notable changes to the **Chessy** project will be documented in this file.
 
+## [1.10.0] - 2026-12-17
+### Added
+- **Continue your last game**: the game in progress is saved as you play. When you open Chessy again after closing it, you're asked whether to **Continue** from where you left off or start a **New Game**. The side you play, the board's orientation and a gambit Stockfish was set to play are kept too. Finished and resigned games aren't offered.
+
+### Fixed
+- **The game no longer goes back to the starting position after switching to Termux** (for example to change the engine). Android sometimes closes Chessy in the background. The game now carries on where it was, without asking.
+
 ## [1.9.1] - 2026-12-17
 ### Fixed
 - **Stockfish picks each selected gambit about equally often.** Before, every recorded line counted separately, so a gambit with many lines (say a King's Gambit with dozens) was played almost every game and one with few lines (a Scotch Game) hardly ever. Now Stockfish first picks a gambit, each one equally likely, then a move from it. Each different move inside a gambit is equally likely too, however many lines follow it.

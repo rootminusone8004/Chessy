@@ -64,6 +64,8 @@ If Chessy does not auto-detect Stockfish or you have a custom Stockfish location
 
 The screen stays on while a game is open, so the phone won't dim or lock mid-game. It sleeps normally once you leave Chessy.
 
+Your game is saved as you play. If you switch to Termux (say to change the engine) and Android closes Chessy meanwhile, the game is still there when you come back. If you close Chessy yourself, it asks next time whether to **Continue** the unfinished game or start a **New Game**.
+
 ### Custom positions and Chess960
 
 Open **Custom Position** to build a position on the board editor or paste a FEN.

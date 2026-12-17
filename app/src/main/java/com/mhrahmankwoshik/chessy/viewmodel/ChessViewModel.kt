@@ -141,6 +141,17 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         _userFeedbackMessage.value = null
     }
 
+    /**
+     * The game saved last time the app ran, while it's still up to the user whether to go
+     * on with it. Nothing is saved over it, and Stockfish doesn't move, until they choose.
+     */
+    private var pendingSavedGame: PreferencesManager.SavedGame? = prefs.savedGame
+        ?.takeIf { it.movesUci.isNotEmpty() || it.startFen != null }
+
+    /** Set when the user is to be asked whether to continue [pendingSavedGame]. */
+    private val _savedGameOffer = MutableLiveData<PreferencesManager.SavedGame?>(null)
+    val savedGameOffer: LiveData<PreferencesManager.SavedGame?> = _savedGameOffer
+
     init {
         updateGameState()
         checkTermuxEngineRequirement()
@@ -165,7 +176,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                 is EngineCheckStatus.Ready -> {
                     _engineStatusText.value = "Stockfish Ready (Termux)"
                     _engineMissingError.value = null
-                    if (chessGame.isEngineTurn()) {
+                    if (pendingSavedGame == null && chessGame.isEngineTurn()) {
                         triggerEngineMove()
                     }
                 }
@@ -181,6 +192,69 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
 
     var lockedOpening: Opening? = null
         private set
+
+    /**
+     * Called when the game screen opens. [restoredBySystem]: Android is bringing the screen
+     * back after closing the app in the background (say while you were in Termux), so the
+     * saved game simply carries on. Otherwise the user opened the app afresh and is asked.
+     */
+    fun onScreenOpened(restoredBySystem: Boolean) {
+        val saved = pendingSavedGame ?: return
+        if (_savedGameOffer.value != null) return
+        if (restoredBySystem) {
+            continueSavedGame()
+        } else {
+            _savedGameOffer.value = saved
+        }
+    }
+
+    /** Puts the saved game back on the board, as it was. */
+    fun continueSavedGame() {
+        val saved = pendingSavedGame ?: return
+        pendingSavedGame = null
+        _savedGameOffer.value = null
+        engineJob?.cancel()
+        _isEngineThinking.value = false
+        chessGame.resetGame(saved.playerColor, saved.movesUci, startFen = saved.startFen)
+        prefs.playerColor = saved.playerColor
+        lockedOpening = saved.lockedOpeningId?.let { OpeningDatabase.getOpeningById(it, getApplication()) }
+        _isBoardFlipped.value = saved.isBoardFlipped
+        _isLastMoveBookMove.value = false
+        _currentOpening.value = openingToShow()
+        updateGameState()
+        if (chessGame.status == GameStatus.ACTIVE && chessGame.isEngineTurn() &&
+            _engineCheckStatus.value is EngineCheckStatus.Ready
+        ) {
+            triggerEngineMove()
+        }
+    }
+
+    /** Drops the saved game and starts a new one from the initial position. */
+    fun discardSavedGame() {
+        pendingSavedGame = null
+        _savedGameOffer.value = null
+        prefs.savedGame = null
+        startNewGame()
+    }
+
+    /** Keeps the game on the board in storage, or clears it once the game is over. */
+    private fun saveGame() {
+        if (pendingSavedGame != null) return
+        val moves = chessGame.getMoveHistoryUci()
+        prefs.savedGame = if (chessGame.status == GameStatus.ACTIVE &&
+            (moves.isNotEmpty() || chessGame.startingFen != null)
+        ) {
+            PreferencesManager.SavedGame(
+                playerColor = chessGame.playerColor,
+                startFen = chessGame.startingFen,
+                movesUci = moves,
+                lockedOpeningId = lockedOpening?.id,
+                isBoardFlipped = _isBoardFlipped.value ?: false
+            )
+        } else {
+            null
+        }
+    }
 
     fun startNewGame(
         playerColor: PieceColor = prefs.playerColor,
@@ -636,6 +710,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
 
     fun flipBoard() {
         _isBoardFlipped.value = !(_isBoardFlipped.value ?: false)
+        saveGame()
     }
 
     fun resign() {
@@ -647,6 +722,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     fun getFen(): String = chessGame.board.toFen()
 
     private fun updateGameState() {
+        saveGame()
         _board.value = chessGame.board.copy()
         if (chessGame.status == GameStatus.ACTIVE) gameOverDialogShown = false
         _gameStatus.value = chessGame.status
