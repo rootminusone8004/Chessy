@@ -4,6 +4,7 @@ import android.content.Context
 import com.mhrahmankwoshik.chessy.data.model.Opening
 import com.mhrahmankwoshik.chessy.data.model.PieceColor
 import com.mhrahmankwoshik.chessy.game.ChessBoard
+import kotlin.random.Random
 import com.mhrahmankwoshik.chessy.game.MoveGenerator
 import org.json.JSONArray
 import org.json.JSONObject
@@ -199,8 +200,7 @@ object OpeningDatabase {
                 }
 
                 if (matchingPaths.isNotEmpty()) {
-                    val chosenPath = matchingPaths.random()
-                    return Pair(chosenPath[moveIndex], lockedOpening)
+                    return pickBookMove(mapOf(lockedOpening to matchingPaths.map { it[moveIndex] }))
                 }
             }
             return null
@@ -215,7 +215,7 @@ object OpeningDatabase {
             if (selected.isNotEmpty()) selected else colorFiltered
         }
 
-        val candidateMoves = mutableListOf<Pair<String, Opening>>()
+        val candidateMoves = linkedMapOf<Opening, MutableList<String>>()
         for (opening in effectiveOpenings) {
             val paths = if (context != null) {
                 OpeningFileManager.loadVariationPaths(context, opening)
@@ -228,12 +228,28 @@ object OpeningDatabase {
             }
 
             for (path in matchingPaths) {
-                candidateMoves.add(Pair(path[moveIndex], opening))
+                candidateMoves.getOrPut(opening) { mutableListOf() } += path[moveIndex]
             }
         }
 
-        if (candidateMoves.isEmpty()) return null
-        return candidateMoves.random()
+        return pickBookMove(candidateMoves)
+    }
+
+    /**
+     * Picks the book move from [candidates], each opening's next move on every line of it
+     * that fits the game. Every opening is equally likely, however many lines its file has,
+     * and so is each different move within it. Counting every line instead let an opening
+     * with many recorded lines (say a King's Gambit with dozens) crowd out one with few.
+     */
+    fun pickBookMove(
+        candidates: Map<Opening, List<String>>,
+        random: Random = Random.Default
+    ): Pair<String, Opening>? {
+        val openings = candidates.filterValues { it.isNotEmpty() }.keys.toList()
+        if (openings.isEmpty()) return null
+        val opening = openings.random(random)
+        val move = candidates.getValue(opening).distinct().random(random)
+        return move to opening
     }
 
     /**

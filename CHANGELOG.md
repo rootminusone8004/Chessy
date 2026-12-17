@@ -2,6 +2,10 @@
 
 All notable changes to the **Chessy** project will be documented in this file.
 
+## [1.9.1] - 2026-12-17
+### Fixed
+- **Stockfish picks each selected gambit about equally often.** Before, every recorded line counted separately, so a gambit with many lines (say a King's Gambit with dozens) was played almost every game and one with few lines (a Scotch Game) hardly ever. Now Stockfish first picks a gambit, each one equally likely, then a move from it. Each different move inside a gambit is equally likely too, however many lines follow it.
+
 ## [1.9.0] - 2026-12-16
 ### Added
 - **Import Folder** in My Gambits imports a whole folder of gambit `.txt` files at once, subfolders included.

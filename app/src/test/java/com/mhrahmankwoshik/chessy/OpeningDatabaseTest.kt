@@ -101,6 +101,38 @@ class OpeningDatabaseTest {
     }
 
     @Test
+    fun testOpeningWithManyLinesDoesNotCrowdOutOneWithFew() {
+        val kings = Opening(
+            id = "kings_gambit", name = "King's Gambit", targetColor = PieceColor.WHITE,
+            movesUci = listOf("e2e4", "e7e5", "f2f4"), movesSan = "1. e4 e5 2. f4"
+        )
+        val scotch = Opening(
+            id = "scotch_game", name = "Scotch Game", targetColor = PieceColor.WHITE,
+            movesUci = listOf("e2e4", "e7e5", "g1f3"), movesSan = "1. e4 e5 2. Nf3"
+        )
+        // After 1. e4 e5: the King's Gambit file has 40 lines going on with 2. f4, the Scotch one
+        val candidates = mapOf(kings to List(40) { "f2f4" }, scotch to listOf("g1f3"))
+        val random = kotlin.random.Random(7)
+        val picks = List(2000) { OpeningDatabase.pickBookMove(candidates, random)!!.second.id }
+        val scotchShare = picks.count { it == "scotch_game" } / 2000.0
+        assertTrue("Scotch picked ${scotchShare * 100}% of the time", scotchShare in 0.4..0.6)
+    }
+
+    @Test
+    fun testEachDifferentMoveWithinAnOpeningIsEquallyLikely() {
+        val opening = Opening(
+            id = "scotch_game", name = "Scotch Game", targetColor = PieceColor.WHITE,
+            movesUci = listOf("e2e4"), movesSan = "1. e4"
+        )
+        // Ten lines go on with 1. e4, one with 1. d4
+        val candidates = mapOf(opening to List(10) { "e2e4" } + "d2d4")
+        val random = kotlin.random.Random(11)
+        val picks = List(2000) { OpeningDatabase.pickBookMove(candidates, random)!!.first }
+        val d4Share = picks.count { it == "d2d4" } / 2000.0
+        assertTrue("1. d4 picked ${d4Share * 100}% of the time", d4Share in 0.4..0.6)
+    }
+
+    @Test
     fun testEmptyGambitListReturnsNullForFreelyEvaluatedPlay() {
         OpeningDatabase.clearOpeningsForTesting()
         val move = OpeningDatabase.findBookMove(emptyList(), PieceColor.WHITE, emptySet())
